@@ -16,7 +16,7 @@ export interface MemoryDirOptions {
   /** Env to read `PI_MEMORY_DIR` from. Defaults to `process.env`. */
   env?: NodeJS.ProcessEnv;
   /** Settings to read `memoryDir` from. Defaults to the settings file. */
-  settings?: { memoryDir?: string };
+  settings?: { memoryDir?: string | null };
 }
 
 /**

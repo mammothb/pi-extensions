@@ -9,10 +9,10 @@ allowBuilds:
   tree-sitter-rust: false
   tree-sitter-typescript: false
 overrides:
-  "@earendil-works/pi-agent-core": "0.83.0"
-  "@earendil-works/pi-ai": "0.83.0"
-  "@earendil-works/pi-coding-agent": "0.83.0"
-  "@earendil-works/pi-tui": "0.83.0"
+  "@earendil-works/pi-agent-core": "1.8.0"
+  "@earendil-works/pi-ai": "1.8.0"
+  "@earendil-works/pi-coding-agent": "1.8.0"
+  "@earendil-works/pi-tui": "1.8.0"
   "@xmldom/xmldom": "0.8.15"
   brace-expansion: "5.0.12"
   cross-spawn: "7.1.2"
@@ -30,9 +30,9 @@ overrides:
 catalog:
   "@biomejs/biome": 2.4.14
   "@changesets/cli": 2.31.0
-  "@earendil-works/pi-ai": 0.83.0
-  "@earendil-works/pi-coding-agent": 0.83.0
-  "@earendil-works/pi-tui": 0.83.0
+  "@earendil-works/pi-ai": 1.8.0
+  "@earendil-works/pi-coding-agent": 1.8.0
+  "@earendil-works/pi-tui": 1.8.0
   "@opentelemetry/api": 1.9.1
   "@opentelemetry/exporter-metrics-otlp-http": 0.221.0
   "@opentelemetry/exporter-trace-otlp-http": 0.221.0

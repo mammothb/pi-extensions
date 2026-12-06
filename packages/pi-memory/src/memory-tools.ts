@@ -26,6 +26,7 @@ import {
   setScratchpadDone,
 } from "./lib/memory/scratchpad";
 import { MemoryStore } from "./lib/memory/store";
+import { noteMemoryWrite } from "./memory-injection";
 
 /** Open the memory store for the current environment. */
 const openStore = (): MemoryStore => {
@@ -94,6 +95,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
       const options = { sessionId: ctx.sessionManager.getSessionId() };
       if (target === "daily") {
         const result = await store.appendDaily(content, options);
+        await noteMemoryWrite();
         return textResult(formatStoredEntry(result, content));
       }
 
@@ -101,6 +103,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
         params.mode === "overwrite"
           ? await store.overwriteLatest(content, options)
           : await store.writeEntry(content, options);
+      await noteMemoryWrite();
       return textResult(formatStoredEntry(result, content));
     },
   });
@@ -228,6 +231,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
           content: addScratchpadItem(current, text, stamp),
           result: null,
         }));
+        await noteMemoryWrite();
         const items = parseScratchpad(content);
         return textResult(
           `Added to the scratchpad.\n\n${formatScratchpadItems(items)}`,
@@ -245,6 +249,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
           const updated = setScratchpadDone(current, text, done);
           return { content: updated.content, result: updated.item };
         });
+        await noteMemoryWrite();
         if (!result) {
           return errorResult(
             `No ${done ? "open" : "completed"} scratchpad item matches "${text}".`,
@@ -261,6 +266,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
         const cleared = clearScratchpadDone(current);
         return { content: cleared.content, result: cleared.removed };
       });
+      await noteMemoryWrite();
       const items = parseScratchpad(content);
       return textResult(
         `Cleared ${result} completed scratchpad item${result === 1 ? "" : "s"}.\n\n${formatScratchpadItems(items)}`,

@@ -1,0 +1,248 @@
+import type { PreviewMode } from "./preview";
+import type { Entry } from "./types";
+
+/** Budget for one section of the injected block. */
+export interface SectionBudget {
+  /** Character budget for the section. */
+  maxChars: number;
+  /** Line budget for the section. */
+  maxLines: number;
+  /** Which end to keep when the budget is exceeded. */
+  truncate: PreviewMode;
+}
+
+/** Per-section budgets plus the hard cap on the whole block. */
+export interface ContextBudgets {
+  scratchpad: SectionBudget;
+  today: SectionBudget;
+  longTerm: SectionBudget;
+  yesterday: SectionBudget;
+  /** Hard cap on the assembled block. */
+  total: number;
+}
+
+export const DEFAULT_CONTEXT_BUDGETS: ContextBudgets = {
+  scratchpad: { maxChars: 2000, maxLines: 120, truncate: "start" },
+  today: { maxChars: 3000, maxLines: 120, truncate: "end" },
+  longTerm: { maxChars: 4000, maxLines: 150, truncate: "middle" },
+  yesterday: { maxChars: 3000, maxLines: 120, truncate: "end" },
+  total: 16000,
+};
+
+/** The material the context block is built from. */
+export interface ContextSource {
+  /** Open scratchpad items, already rendered as `- [ ] text` lines. */
+  scratchpad: string;
+  /** Today's daily log entries, oldest first. */
+  today: Entry[];
+  /** Yesterday's daily log entries, oldest first. */
+  yesterday: Entry[];
+  /** Every curated long-term entry. */
+  longTerm: Entry[];
+  /** Today's local calendar day, `YYYY-MM-DD`. */
+  date: string;
+  /** Yesterday's local calendar day, `YYYY-MM-DD`. */
+  yesterdayDate: string;
+}
+
+/** The rendered sections, keyed by name. */
+export type ContextSections = Record<
+  "scratchpad" | "today" | "longTerm" | "yesterday",
+  string
+>;
+
+const renderDailyBlock = (entry: Entry): string =>
+  entry.stamp ? `${entry.stamp}\n${entry.text}` : entry.text;
+
+const renderLongTermEntry = (entry: Entry): string =>
+  `[docId ${entry.docId}]\n${entry.text}`;
+
+const costOf = (rendered: string): { chars: number; lines: number } => ({
+  chars: rendered.length + 2,
+  lines: rendered.split("\n").length + 1,
+});
+
+/**
+ * Select the entries that fit the budget — whole entries only.
+ *
+ * An entry that does not fit is dropped, never cut in half; the search
+ * continues so one oversized entry cannot empty the section.
+ */
+export const selectEntries = (
+  entries: Entry[],
+  budget: SectionBudget,
+  render: (entry: Entry) => string,
+  newestFirst: boolean,
+): Entry[] => {
+  const order = newestFirst ? [...entries].reverse() : [...entries];
+  const selected: Entry[] = [];
+  let chars = 0;
+  let lines = 0;
+
+  for (const entry of order) {
+    const rendered = render(entry);
+    const cost = costOf(rendered);
+    if (chars + cost.chars > budget.maxChars) {
+      continue;
+    }
+    if (lines + cost.lines > budget.maxLines) {
+      continue;
+    }
+    selected.push(entry);
+    chars += cost.chars;
+    lines += cost.lines;
+  }
+
+  return newestFirst ? selected.reverse() : selected;
+};
+
+/**
+ * Curated entries in injection order: `!high` entries first, then newest
+ * first. The rest of the ordering is stable.
+ */
+export const orderLongTermEntries = (entries: Entry[]): Entry[] =>
+  [...entries].sort((a, b) => {
+    const rank = (entry: Entry): number =>
+      entry.curation === "high" ? 0 : entry.curation === "low" ? 2 : 1;
+    const byCuration = rank(a) - rank(b);
+    if (byCuration !== 0) {
+      return byCuration;
+    }
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+  });
+
+const renderScratchpad = (
+  source: ContextSource,
+  budget: SectionBudget,
+): string => {
+  const lines = source.scratchpad.split("\n").filter(Boolean);
+  let chars = 0;
+  let kept = 0;
+  for (const line of lines) {
+    if (chars + line.length + 1 > budget.maxChars) {
+      continue;
+    }
+    if (kept + 1 > budget.maxLines) {
+      continue;
+    }
+    chars += line.length + 1;
+    kept++;
+  }
+  return lines.slice(0, kept).join("\n");
+};
+
+const renderSection = (
+  key: keyof ContextSections,
+  source: ContextSource,
+  budgets: ContextBudgets,
+): string => {
+  switch (key) {
+    case "scratchpad":
+      return renderScratchpad(source, budgets.scratchpad);
+    case "today": {
+      const entries = selectEntries(
+        source.today,
+        budgets.today,
+        renderDailyBlock,
+        true,
+      );
+      return entries.map(renderDailyBlock).join("\n\n");
+    }
+    case "yesterday": {
+      const entries = selectEntries(
+        source.yesterday,
+        budgets.yesterday,
+        renderDailyBlock,
+        true,
+      );
+      return entries.map(renderDailyBlock).join("\n\n");
+    }
+    case "longTerm": {
+      const ordered = orderLongTermEntries(source.longTerm);
+      const entries = selectEntries(
+        ordered,
+        budgets.longTerm,
+        renderLongTermEntry,
+        false,
+      );
+      return entries.map(renderLongTermEntry).join("\n\n");
+    }
+  }
+};
+
+const SECTION_TITLES: Record<keyof ContextSections, string> = {
+  scratchpad: "Scratchpad (open items)",
+  today: "Today",
+  longTerm: "Long-term memory",
+  yesterday: "Yesterday",
+};
+
+/** The order the sections appear in — highest priority first. */
+export const SECTION_ORDER: Array<keyof ContextSections> = [
+  "scratchpad",
+  "today",
+  "longTerm",
+  "yesterday",
+];
+
+const assemble = (sections: ContextSections, source: ContextSource): string => {
+  const parts: string[] = [];
+  for (const key of SECTION_ORDER) {
+    const body = sections[key];
+    if (!body.trim()) {
+      continue;
+    }
+    const title =
+      key === "today"
+        ? `${SECTION_TITLES[key]} (${source.date})`
+        : key === "yesterday"
+          ? `${SECTION_TITLES[key]} (${source.yesterdayDate})`
+          : SECTION_TITLES[key];
+    parts.push(`### ${title}\n${body}`);
+  }
+  if (parts.length === 0) {
+    return "";
+  }
+  return `## Durable memory\n\n${parts.join("\n\n")}`;
+};
+
+/**
+ * Build the injected memory block.
+ *
+ * The block is **byte-stable**: no timestamps, no counters, nothing that
+ * changes between two renders over an unchanged store. Sections are ordered
+ * by priority and capped by their own budget; when the assembled block is
+ * still over the hard cap, the lowest-priority section is dropped whole,
+ * lowest first.
+ */
+export function buildContext(
+  source: ContextSource,
+  budgets: ContextBudgets = DEFAULT_CONTEXT_BUDGETS,
+): string {
+  const sections: ContextSections = {
+    scratchpad: renderSection("scratchpad", source, budgets),
+    today: renderSection("today", source, budgets),
+    longTerm: renderSection("longTerm", source, budgets),
+    yesterday: renderSection("yesterday", source, budgets),
+  };
+
+  let text = assemble(sections, source);
+  if (text.length <= budgets.total) {
+    return text;
+  }
+
+  // Over the hard cap: drop the lowest-priority section first.
+  for (const key of [...SECTION_ORDER].reverse()) {
+    if (text.length <= budgets.total) {
+      break;
+    }
+    sections[key] = "";
+    text = assemble(sections, source);
+  }
+  if (text.length <= budgets.total) {
+    return text;
+  }
+
+  // Still over: the scratchpad alone is too big — cut its tail.
+  return text.slice(0, budgets.total);
+}
