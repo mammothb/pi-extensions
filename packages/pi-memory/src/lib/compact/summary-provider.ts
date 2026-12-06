@@ -78,6 +78,14 @@ export class RustSummaryProvider implements SummaryProvider {
         timeout: 60_000,
       });
     } catch (err: unknown) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === "ENOENT" || code === "EACCES") {
+        // The binary vanished or is not executable — degrade like a missing
+        // binary instead of failing the compaction.
+        throw new MmBinaryNotFoundError(
+          `mm at ${this.binaryPath} is not runnable (${code}). ${MM_INSTALL_HINT}`,
+        );
+      }
       const message = err instanceof Error ? err.message : String(err);
       throw new Error(`mm pi subprocess failed: ${message}`);
     }

@@ -11,7 +11,8 @@ import {
   it,
 } from "vitest";
 import { createBeforeCompactHook } from "../src/before-compact";
-import { resolveMmBinary } from "../src/lib/compact/binary";
+import { MmBinaryNotFoundError } from "../src/lib/compact/binary";
+import type { SummaryProvider } from "../src/lib/compact/summary-provider";
 
 /**
  * Graceful degradation: when no summary provider is available (the `mm`
@@ -124,9 +125,9 @@ describe("degradation without a summary provider", () => {
     const result = invokeBefore(makeEvent("__mm_compact__"));
 
     expect(result).toEqual({ cancel: true });
-    expect(notifyCalls).toHaveLength(1);
-    expect(notifyCalls[0]!.level).toBe("warning");
-    expect(notifyCalls[0]!.msg).toMatch(/mm not found/i);
+    // The hook does not notify on this path — the /mm-compact command
+    // handler reports the recorded failure to the user.
+    expect(notifyCalls).toHaveLength(0);
     expect(hook.getLastFailure()).toMatch(/mm not found/i);
   });
 
@@ -150,31 +151,68 @@ describe("degradation without a summary provider", () => {
     expect(hook.getLastFailure()).toMatch(/mm not found/i);
   });
 
-  it("clears the recorded failure on the next attempt", () => {
-    const real = resolveMmBinary({
-      env: { ...process.env, MM_CLI_PATH: undefined },
-      platform: process.platform,
-    });
-    if (!real) {
-      console.warn("no mm binary available — skipping failure-reset test");
-      return;
-    }
+  it("falls back to pi core on a threshold compaction too", () => {
     writeFileSync(
       CONFIG_PATH,
-      JSON.stringify({ debug: false, overrideDefaultCompaction: false }),
+      JSON.stringify({ debug: false, overrideDefaultCompaction: true }),
     );
-    const { pi, invokeBefore } = createMockPi();
+    const { pi, invokeBefore, notifyCalls } = createMockPi();
     const hook = createBeforeCompactHook();
     hook.register(pi);
 
-    invokeBefore(makeEvent("__mm_compact__"));
-    expect(hook.getLastFailure()).not.toBeNull();
+    // A threshold compaction is not retried, so it must still fall back to
+    // pi core — otherwise a missing binary blocks every automatic compaction.
+    const result = invokeBefore(
+      makeEvent(undefined, { reason: "threshold", willRetry: false }),
+    );
 
-    process.env.MM_CLI_PATH = real;
-    const result = invokeBefore(makeEvent("__mm_compact__"));
+    expect(result).toBeUndefined();
+    expect(notifyCalls).toHaveLength(1);
+    expect(notifyCalls[0]!.msg).toMatch(/mm not found/i);
+    expect(hook.getLastFailure()).toMatch(/mm not found/i);
+  });
 
+  it("clears the recorded failure when a later attempt succeeds", () => {
+    // A stubbed provider: the first attempt behaves like a missing binary,
+    // the second one succeeds. No installed `mm` required, so the assertions
+    // always run — in CI as well.
+    let call = 0;
+    const stub: SummaryProvider = {
+      name: "stub",
+      available: true,
+      compile: () => {
+        call += 1;
+        if (call === 1) {
+          throw new MmBinaryNotFoundError("mm not found — stubbed failure");
+        }
+        return {
+          summary: "[Session Goal]\n- recovered",
+          stats: {
+            messagesIn: 1,
+            blocksOut: 1,
+            toolCalls: 0,
+            toolResults: 0,
+            tokenCount: 3,
+          },
+        };
+      },
+    };
+
+    const { pi, invokeBefore } = createMockPi();
+    const hook = createBeforeCompactHook({ provider: stub });
+    hook.register(pi);
+
+    // First attempt: provider unavailable → failure recorded, attempt cancelled.
+    const first = invokeBefore(makeEvent("__mm_compact__"));
+    expect(first).toEqual({ cancel: true });
+    expect(hook.getLastFailure()).toMatch(/stubbed failure/i);
+
+    // Second attempt: provider works → the stale failure is cleared and the
+    // compaction goes through.
+    const second = invokeBefore(makeEvent("__mm_compact__"));
     expect(hook.getLastFailure()).toBeNull();
-    expect(result).toBeDefined();
-    expect(result.compaction).toBeDefined();
+    expect(second).toBeDefined();
+    expect(second.compaction).toBeDefined();
+    expect(second.compaction.summary).toContain("recovered");
   });
 });

@@ -17,7 +17,11 @@ import {
   parseKeepAndPrompt,
 } from "./lib/compact/compact-args";
 import { loadSettings, type MmCompactSettings } from "./lib/compact/settings";
-import { compile } from "./lib/compact/summarize";
+import { compileWithProvider, formatSummary } from "./lib/compact/summarize";
+import {
+  createSummaryProvider,
+  type SummaryProvider,
+} from "./lib/compact/summary-provider";
 import type {
   BranchEntry,
   CompactionReason,
@@ -49,7 +53,18 @@ interface BeforeCompactState {
   lastFailure: string | null;
 }
 
-export function createBeforeCompactHook() {
+export interface BeforeCompactHookOptions {
+  /**
+   * Override the summary provider. Used by tests (a stubbed provider) and
+   * available for a future local implementation. Defaults to the provider
+   * resolved from the environment at compaction time.
+   */
+  provider?: SummaryProvider;
+}
+
+export function createBeforeCompactHook(
+  options: BeforeCompactHookOptions = {},
+) {
   const state: BeforeCompactState = {
     lastStats: null,
     lastCompactWasMmCompact: false,
@@ -58,13 +73,16 @@ export function createBeforeCompactHook() {
   };
 
   const register = (pi: ExtensionAPI) => {
-    registerHookWithState(pi, state);
+    registerHookWithState(pi, state, options);
   };
 
   const getLastStats = () => state.lastStats;
   const getLastFailure = () => state.lastFailure;
+  const clearLastFailure = () => {
+    state.lastFailure = null;
+  };
 
-  return { register, getLastStats, getLastFailure };
+  return { register, getLastStats, getLastFailure, clearLastFailure };
 }
 
 // Singleton for the default export — tests use createBeforeCompactHook() directly.
@@ -73,6 +91,13 @@ const defaultHook = createBeforeCompactHook();
 export const registerBeforeCompactHook = defaultHook.register;
 export const getLastCompactionStats = defaultHook.getLastStats;
 export const getLastCompactionFailure = defaultHook.getLastFailure;
+/**
+ * Clear the recorded failure. Called before a compaction attempt starts so a
+ * failure shown by the command handler always belongs to *that* attempt:
+ * pi can reject a compaction ("Already compacted", "Nothing to compact")
+ * before the `session_before_compact` hook ever runs.
+ */
+export const clearLastCompactionFailure = defaultHook.clearLastFailure;
 
 const formatTokens = (n: number): string => {
   if (n >= 1000) {
@@ -272,7 +297,11 @@ function handleFailedCut(
   return { cancel: true };
 }
 
-function registerHookWithState(pi: ExtensionAPI, state: BeforeCompactState) {
+function registerHookWithState(
+  pi: ExtensionAPI,
+  state: BeforeCompactState,
+  options: BeforeCompactHookOptions = {},
+) {
   pi.on("session_before_compact", (event, ctx) => {
     const { preparation, branchEntries, customInstructions } = event;
     const { reason, willRetry } = readCompactionEventContext(event);
@@ -372,26 +401,42 @@ function registerHookWithState(pi: ExtensionAPI, state: BeforeCompactState) {
 
     let summary: string;
     try {
-      summary = compile({
-        messages,
-        previousSummary: preparation.previousSummary,
-      });
+      const provider = options.provider ?? createSummaryProvider();
+      summary = formatSummary(
+        compileWithProvider(provider, {
+          messages,
+          previousSummary: preparation.previousSummary,
+        }),
+      );
     } catch (err) {
       if (err instanceof MmBinaryNotFoundError) {
-        // No summary provider available (mm binary missing). Degrade:
-        // notify once, then let pi core compact — unless the user explicitly
-        // asked for /mm-compact, in which case cancelling is the honest
-        // outcome (silently compacting differently would misrepresent it).
+        // No summary provider available (mm binary missing). Degrade: notify
+        // once, then let pi core compact.
+        //
+        // This differs from handleFailedCut's fallback, which is limited to
+        // overflow/retry: "too few live messages" is content-dependent (there
+        // may be nothing worth compacting), while a missing binary is a
+        // permanent environment problem. Cancelling every automatic
+        // compaction would leave the session unable to compact at all, so any
+        // automatic compaction (threshold or overflow) falls back to pi core.
+        //
+        // An explicit /mm-compact is still cancelled with the explanation:
+        // silently compacting differently than the user asked for would
+        // misrepresent what happened.
         state.lastFailure = err.message;
         state.pendingFollowUpPrompt = null;
+        if (isMmCompact) {
+          // Explicit /mm-compact: cancel and let the command handler report
+          // the failure (it owns the user-facing message for that path).
+          return { cancel: true };
+        }
+        // Automatic compaction: notify and fall back to pi core.
         try {
           ctx?.ui?.notify?.(err.message, "warning");
         } catch {
           // best-effort notification
         }
-        const fallbackToCore =
-          !isMmCompact && (reason === "overflow" || willRetry);
-        return fallbackToCore ? undefined : { cancel: true };
+        return undefined;
       }
       throw err;
     }

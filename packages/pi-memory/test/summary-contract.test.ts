@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -167,6 +168,26 @@ describe("provider availability", () => {
       platform: "linux",
     });
     expect(provider.available).toBe(true);
+  });
+
+  it("degrades instead of throwing when the binary stops being executable", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mm-eacces-"));
+    const binary = join(dir, "mm");
+    writeFileSync(binary, "#!/bin/sh\nexit 0\n");
+    chmodSync(binary, 0o755);
+
+    const provider = new RustSummaryProvider({
+      env: { MM_CLI_PATH: binary },
+      platform: "linux",
+    });
+    expect(provider.available).toBe(true);
+
+    // The binary loses its execute bit after discovery.
+    chmodSync(binary, 0o644);
+
+    expect(() => provider.compile({ messages: [] })).toThrow(
+      MmBinaryNotFoundError,
+    );
   });
 });
 

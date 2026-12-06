@@ -53,8 +53,9 @@ change, and the contract test proves the two behave identically.
 If the `mm` binary is not installed, the extension does not break:
 
 * the `before-compact` hook notifies once and falls back to pi core's own
-  compaction on the automatic path; an explicit `/mm-compact` is cancelled
-  with an explanation rather than silently compacting differently;
+  compaction on **any** automatic compaction (threshold or overflow); an
+  explicit `/mm-compact` is cancelled with an explanation rather than
+  silently compacting differently;
 * `/mm-recall` and `mm_recall` are unaffected — they never needed the binary.
 
 Binary discovery is in-process (no `which`/`where` subprocess), honours

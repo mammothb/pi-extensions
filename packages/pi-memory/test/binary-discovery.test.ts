@@ -77,6 +77,61 @@ describe("resolveMmBinary", () => {
       }),
     ).toBeNull();
   });
+
+  it("skips a non-executable file and finds a later executable on PATH", () => {
+    const first = mkdtempSync(join(tmpdir(), "mm-shadow-"));
+    const second = mkdtempSync(join(tmpdir(), "mm-real-"));
+    // A non-executable file named `mm` earlier on PATH must not shadow the
+    // working binary — `which` applies the same rule.
+    writeFileSync(join(first, "mm"), "not executable");
+    chmodSync(join(first, "mm"), 0o644);
+    const real = makeExecutable(second, "mm");
+
+    expect(
+      resolveMmBinary({
+        env: { PATH: `${first}:${second}` },
+        platform: "linux",
+      }),
+    ).toBe(real);
+  });
+
+  it("returns null when only a non-executable file is present", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mm-noexec-"));
+    writeFileSync(join(dir, "mm"), "not executable");
+    chmodSync(join(dir, "mm"), 0o644);
+
+    expect(
+      resolveMmBinary({
+        env: { PATH: dir },
+        platform: "linux",
+      }),
+    ).toBeNull();
+  });
+
+  it("searches the current directory for an empty PATH component", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mm-cwd-"));
+    makeExecutable(dir, "mm");
+
+    const cwd = process.cwd();
+    try {
+      process.chdir(dir);
+      // POSIX: an empty PATH component means the current directory.
+      expect(
+        resolveMmBinary({
+          env: { PATH: "" },
+          platform: "linux",
+        }),
+      ).not.toBeNull();
+      expect(
+        resolveMmBinary({
+          env: { PATH: "/usr/bin:" },
+          platform: "linux",
+        }),
+      ).not.toBeNull();
+    } finally {
+      process.chdir(cwd);
+    }
+  });
 });
 
 describe("requireMmBinary", () => {

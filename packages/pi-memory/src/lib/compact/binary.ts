@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { accessSync, constants, readdirSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
 /** Raised when the `mm` binary cannot be located. */
@@ -12,9 +12,25 @@ export class MmBinaryNotFoundError extends Error {
 export const MM_INSTALL_HINT =
   "Install with: cargo install mm-cli\nOr set MM_CLI_PATH to the mm binary location.";
 
-const isExecutableFile = (candidate: string): boolean => {
+/**
+ * A candidate is usable when it is a regular file that we can execute.
+ *
+ * POSIX requires the execute bit — the same rule `which` applies, so a
+ * non-executable file earlier on PATH cannot shadow a working binary later
+ * on it. Windows has no execute bit; there, being a regular file is enough.
+ */
+const isExecutableFile = (
+  candidate: string,
+  platform: NodeJS.Platform,
+): boolean => {
   try {
-    return existsSync(candidate) && statSync(candidate).isFile();
+    if (!statSync(candidate).isFile()) {
+      return false;
+    }
+    if (platform !== "win32") {
+      accessSync(candidate, constants.X_OK);
+    }
+    return true;
   } catch {
     return false;
   }
@@ -39,7 +55,7 @@ const findInDir = (
   platform: NodeJS.Platform,
 ): string | null => {
   const candidate = join(dir, name);
-  if (isExecutableFile(candidate)) {
+  if (isExecutableFile(candidate, platform)) {
     return candidate;
   }
   if (platform !== "win32") {
@@ -49,7 +65,7 @@ const findInDir = (
     for (const entry of readdirSync(dir)) {
       if (entry.toLowerCase() === name.toLowerCase()) {
         const match = join(dir, entry);
-        if (isExecutableFile(match)) {
+        if (isExecutableFile(match, platform)) {
           return match;
         }
       }
@@ -67,7 +83,12 @@ const lookupOnPath = (
   platform: NodeJS.Platform,
 ): string | null => {
   const pathValue = env.PATH ?? env.Path ?? "";
-  const dirs = pathValue.split(delimiter).filter(Boolean);
+  // POSIX: an empty PATH component means the current directory. Keep that
+  // search location instead of dropping it — execvp (and the old `which`
+  // based lookup) resolve it the same way.
+  const dirs = pathValue
+    .split(delimiter)
+    .map((dir) => (dir === "" ? "." : dir));
   const names =
     platform === "win32"
       ? [command, ...windowsExtensions(env).map((ext) => `${command}${ext}`)]
@@ -105,7 +126,7 @@ export const resolveMmBinary = ({
     if (!isPathLike(explicit)) {
       return lookupOnPath(explicit, env, platform);
     }
-    return isExecutableFile(explicit) ? explicit : null;
+    return isExecutableFile(explicit, platform) ? explicit : null;
   }
   return lookupOnPath("mm", env, platform);
 };
