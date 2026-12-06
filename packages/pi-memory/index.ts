@@ -1,6 +1,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { registerBeforeCompactHook } from "./src/before-compact.js";
 import { scaffoldSettings } from "./src/lib/compact/settings.js";
+import { registerMemoryTools } from "./src/memory-tools.js";
 import { registerMmCompactCommand } from "./src/mm-compact.js";
 import { registerMmRecallCommand } from "./src/mm-recall.js";
 import { registerRecallTool } from "./src/recall-tool.js";
@@ -12,5 +13,6 @@ export default (pi: ExtensionAPI) => {
   registerMmCompactCommand(pi);
   registerMmRecallCommand(pi);
   registerRecallTool(pi);
+  registerMemoryTools(pi);
   registerToolResultCleanup(pi);
 };

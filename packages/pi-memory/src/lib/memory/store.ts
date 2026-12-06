@@ -107,34 +107,76 @@ export class MemoryStore {
     content: string,
     options: WriteOptions = {},
   ): Promise<WriteResult> {
+    // All entry writes share one queue: the id is derived from the clock, so
+    // two writes in the same millisecond must not race for the same name.
+    return withFileMutationQueue(this.paths.entriesDir, () =>
+      this.writeEntryLocked(content, options),
+    );
+  }
+
+  /**
+   * Replace the most recent long-term entry with `content`.
+   *
+   * The store keeps one file per entry, so "overwrite" means the newest one:
+   * it is removed and a fresh entry takes its place. When the store is empty
+   * this behaves like `writeEntry`. The removal and the write happen under one
+   * queue slot, so no writer can slip in between them.
+   */
+  async overwriteLatest(
+    content: string,
+    options: WriteOptions = {},
+  ): Promise<WriteResult> {
+    return withFileMutationQueue(this.paths.entriesDir, async () => {
+      const latest = await this.latestEntryId();
+      if (latest) {
+        await rm(join(this.paths.entriesDir, `${latest}.md`), { force: true });
+      }
+      return this.writeEntryLocked(content, options);
+    });
+  }
+
+  /** Write an entry. The caller must hold the entries-dir queue. */
+  private async writeEntryLocked(
+    content: string,
+    options: WriteOptions = {},
+  ): Promise<WriteResult> {
     const body = normalizeBody(content);
     const token = sessionToken(options.sessionId);
     const base = options.now ?? new Date();
 
-    // All entry writes share one queue: the id is derived from the clock, so
-    // two writes in the same millisecond must not race for the same name.
-    return withFileMutationQueue(this.paths.entriesDir, async () => {
-      let now = base;
-      let id = formatEntryId(now, token);
-      let path = join(this.paths.entriesDir, `${id}.md`);
-      while (await pathExists(path)) {
-        now = new Date(now.getTime() + 1);
-        id = formatEntryId(now, token);
-        path = join(this.paths.entriesDir, `${id}.md`);
-      }
+    let now = base;
+    let id = formatEntryId(now, token);
+    let path = join(this.paths.entriesDir, `${id}.md`);
+    while (await pathExists(path)) {
+      now = new Date(now.getTime() + 1);
+      id = formatEntryId(now, token);
+      path = join(this.paths.entriesDir, `${id}.md`);
+    }
 
-      const stamp = formatStamp(now, token);
-      const file = body ? `${stamp}\n${body}\n` : `${stamp}\n`;
-      await writeFileAtomic(path, file);
+    const stamp = formatStamp(now, token);
+    const file = body ? `${stamp}\n${body}\n` : `${stamp}\n`;
+    await writeFileAtomic(path, file);
 
-      return {
-        target: "long_term" as const,
-        path,
-        id,
-        docId: docIdFor(body),
-        bytes: Buffer.byteLength(file, "utf-8"),
-      };
-    });
+    return {
+      target: "long_term" as const,
+      path,
+      id,
+      docId: docIdFor(body),
+      bytes: Buffer.byteLength(file, "utf-8"),
+    };
+  }
+
+  /** The id of the newest entry, without reading its contents. */
+  private async latestEntryId(): Promise<string | null> {
+    const names = await readdir(this.paths.entriesDir).catch(
+      () => [] as string[],
+    );
+    const ids = names
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => name.slice(0, -3))
+      .filter((id) => isValidEntryId(id))
+      .sort();
+    return ids.length > 0 ? (ids[ids.length - 1] ?? null) : null;
   }
 
   /** Append a stamped block to today's daily log. */
@@ -247,6 +289,29 @@ export class MemoryStore {
   /** Read the scratchpad checklist. */
   async readScratchpad(): Promise<string> {
     return (await readFileIfExists(this.paths.scratchpadFile)) ?? "";
+  }
+
+  /**
+   * Read → mutate → write the scratchpad under a single queue slot, so two
+   * concurrent checklist edits cannot lose each other.
+   *
+   * `update` receives the current file contents and returns the new contents
+   * plus whatever the caller wants back.
+   */
+  async updateScratchpad<T>(
+    update: (current: string) => { content: string; result: T },
+  ): Promise<{ content: string; changed: boolean; result: T }> {
+    return withFileMutationQueue(this.paths.scratchpadFile, async () => {
+      const current = (await readFileIfExists(this.paths.scratchpadFile)) ?? "";
+      const next = update(current);
+      const body = next.content.replace(/\s+$/, "");
+      const file = body ? `${body}\n` : "";
+      if (file !== current) {
+        await writeFileAtomic(this.paths.scratchpadFile, file);
+        return { content: next.content, changed: true, result: next.result };
+      }
+      return { content: current, changed: false, result: next.result };
+    });
   }
 
   /** Replace the scratchpad checklist. */

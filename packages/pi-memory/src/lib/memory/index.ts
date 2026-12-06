@@ -16,6 +16,14 @@ export {
   yesterdayStr,
 } from "./entries";
 export {
+  formatDailyDates,
+  formatDailyEntries,
+  formatLongTermEntries,
+  formatScratchpadFile,
+  formatScratchpadItems,
+  formatStoredEntry,
+} from "./format";
+export {
   ENTRY_ID_RE,
   ensureStoreLayout,
   formatEntryId,
@@ -26,6 +34,20 @@ export {
   resolveMemoryDir,
   storePaths,
 } from "./paths";
+export {
+  PREVIEW_MAX_CHARS,
+  PREVIEW_MAX_LINES,
+  type PreviewMode,
+  type PreviewOptions,
+  preview,
+} from "./preview";
+export {
+  addScratchpadItem,
+  clearScratchpadDone,
+  parseScratchpad,
+  type ScratchpadItem,
+  setScratchpadDone,
+} from "./scratchpad";
 export {
   MemoryStore,
   type WriteOptions,
