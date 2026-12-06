@@ -43,7 +43,7 @@ const startBudget = (): (() => void) => {
 };
 
 /** Line-based snippet: ±contextLines around first regex match. */
-const lineSnippet = (
+export const lineSnippet = (
   text: string,
   regex: RegExp,
   contextLines = 2,
@@ -77,7 +77,7 @@ const lineSnippet = (
 };
 
 /** Build full searchable text for a message. */
-const fullText = (msg: Message): string => {
+export const fullText = (msg: Message): string => {
   if ((msg.role as string) === "bashExecution") {
     const bash = msg as unknown as { command?: string; output?: string };
     return `${bash.command ?? ""} ${bash.output ?? ""}`;

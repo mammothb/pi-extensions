@@ -1,3 +1,4 @@
+import type { ArchiveHit } from "./search-archive";
 import type { SearchHit } from "./search-entries";
 
 export const formatRecallOutput = (
@@ -26,5 +27,29 @@ export const formatRecallOutput = (
     return `#${e.index} [${e.role}]${fileSuffix} ${body}`;
   });
 
+  return `${header}\n\n${lines.join("\n\n")}`;
+};
+
+/** The archive hits, model-facing. Each hit names the session it came from. */
+export const formatArchiveOutput = (
+  hits: ArchiveHit[],
+  query: string,
+  label: string,
+  headerOverride?: string,
+): string => {
+  if (hits.length === 0) {
+    return `No matches for "${query}" in ${label}.`;
+  }
+  const header =
+    headerOverride ??
+    `Found ${hits.length} ${hits.length === 1 ? "match" : "matches"} for "${query}" in ${label}:`;
+  const lines = hits.map((hit) => {
+    const session = hit.session;
+    const body = hit.snippet ?? hit.entry.summary;
+    const files = hit.entry.files?.length
+      ? ` files:[${hit.entry.files.join(", ")}]`
+      : "";
+    return `#${hit.index} [${hit.entry.role}] (${session.date} ${session.id.slice(0, 8)})${files} ${body}`;
+  });
   return `${header}\n\n${lines.join("\n\n")}`;
 };
