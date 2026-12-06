@@ -19,6 +19,9 @@
       "prompts"
     ]
   },
+  "dependencies": {
+    "@mammothb/pi-shared": "workspace:*"
+  },
   "devDependencies": {
     "vitest": "catalog:"
   },

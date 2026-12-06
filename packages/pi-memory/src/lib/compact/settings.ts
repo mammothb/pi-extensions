@@ -27,6 +27,13 @@ export interface MmCompactSettings {
   overrideDefaultCompaction: boolean;
   /** Write debug snapshot to /tmp/mm-compact-debug.json on each compaction. */
   debug: boolean;
+  /**
+   * Root of the durable memory store (`entries/`, `daily/`, `SCRATCHPAD.md`).
+   * `undefined` → `<agent dir>/memory`. The env var `PI_MEMORY_DIR` overrides
+   * this. Not scaffolded into the settings file yet — the full memory
+   * configuration schema lands with the injection phase.
+   */
+  memoryDir?: string;
 }
 
 export const DEFAULT_SETTINGS: MmCompactSettings = {
