@@ -36,6 +36,8 @@ export interface Entry {
   date: string;
   /** The stamp comment verbatim, or null for unstamped content. */
   stamp: string | null;
+  /** The stamp's label — `HANDOFF`, `SESSION` — or null. */
+  label: string | null;
   /** Local timestamp from the stamp, `YYYY-MM-DDTHH:MM:SS`. */
   createdAt: string | null;
   /** Session token recorded in the stamp. */

@@ -35,6 +35,8 @@ export interface WriteOptions {
   now?: Date;
   /** Session id recorded in the stamp. Random when absent. */
   sessionId?: string;
+  /** A label for the stamp, e.g. `HANDOFF`. */
+  label?: string;
 }
 
 const readFileIfExists = async (path: string): Promise<string | null> => {
@@ -76,6 +78,7 @@ const entryFromBlock = (
   kind: meta.kind,
   date: block.stamp?.date ?? meta.date,
   stamp: block.stamp?.raw ?? null,
+  label: block.stamp?.label ?? null,
   createdAt: block.stamp?.timestamp ?? null,
   sessionId: block.stamp?.token ?? null,
   text: block.text,
@@ -189,7 +192,7 @@ export class MemoryStore {
     const now = options.now ?? new Date();
     const date = dateStr(now);
     const path = join(this.paths.dailyDir, `${date}.md`);
-    const stamp = formatStamp(now, token);
+    const stamp = formatStamp(now, token, options.label);
     const block = body ? `${stamp}\n${body}\n` : `${stamp}\n`;
 
     await withFileMutationQueue(path, async () => {

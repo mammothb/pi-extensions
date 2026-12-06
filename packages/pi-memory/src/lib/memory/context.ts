@@ -1,3 +1,4 @@
+import { LIFECYCLE_LABELS, semanticSlice } from "./handoff";
 import type { PreviewMode } from "./preview";
 import type { Entry } from "./types";
 
@@ -51,8 +52,48 @@ export type ContextSections = Record<
   string
 >;
 
-const renderDailyBlock = (entry: Entry): string =>
-  entry.stamp ? `${entry.stamp}\n${entry.text}` : entry.text;
+/**
+ * The injected form of a daily entry.
+ *
+ * A lifecycle block (a handoff or a session summary) is an archive entry: its
+ * file list is a file-access trace and its recent-log context repeats what
+ * the daily section already injects. Only the semantic part — the goal, the
+ * commits, the preferences — goes into the prompt, which is the same kind of
+ * content upstream's LLM recap produced.
+ */
+const renderDailyBlock = (entry: Entry): string => {
+  const body =
+    entry.label && LIFECYCLE_LABELS.includes(entry.label)
+      ? semanticSlice(entry.text)
+      : entry.text;
+  return entry.stamp ? `${entry.stamp}\n${body}` : body;
+};
+
+/**
+ * The daily entries that carry something worth injecting.
+ *
+ * A lifecycle block whose semantic slice is empty (a digest with no goal, no
+ * commits and no preferences) would otherwise inject its stamp and heading
+ * and nothing else. Two blocks with the same slice are the same summary
+ * written twice — they are injected once.
+ */
+const injectable = (entries: Entry[]): Entry[] => {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    if (!entry.label || !LIFECYCLE_LABELS.includes(entry.label)) {
+      return true;
+    }
+    const slice = semanticSlice(entry.text);
+    if (slice.length === 0) {
+      return false;
+    }
+    if (seen.has(slice)) {
+      return false;
+    }
+    seen.add(slice);
+    return true;
+  });
+};
 
 const renderLongTermEntry = (entry: Entry): string =>
   `[docId ${entry.docId}]\n${entry.text}`;
@@ -141,7 +182,7 @@ const renderSection = (
       return renderScratchpad(source, budgets.scratchpad);
     case "today": {
       const entries = selectEntries(
-        source.today,
+        injectable(source.today),
         budgets.today,
         renderDailyBlock,
         true,
@@ -150,7 +191,7 @@ const renderSection = (
     }
     case "yesterday": {
       const entries = selectEntries(
-        source.yesterday,
+        injectable(source.yesterday),
         budgets.yesterday,
         renderDailyBlock,
         true,

@@ -77,6 +77,7 @@ const entry = (
   kind: "long_term" as const,
   date: id.slice(0, 10),
   stamp: `<!-- ${id.slice(0, 10)} 12:00:00 [aaaaaaaa] -->`,
+  label: null,
   createdAt: `${id.slice(0, 10)}T12:00:00`,
   sessionId: "aaaaaaaa",
   text,
@@ -504,5 +505,119 @@ describe("snapshot refresh", () => {
     await store.writeEntry("a fact");
     await refreshMemorySnapshot();
     expect(await detectExternalChange()).toBeNull();
+  });
+});
+
+describe("the injected daily slice", () => {
+  it("keeps the semantic parts of a lifecycle block and drops the file list", () => {
+    const block = buildContext(
+      source({
+        today: [
+          {
+            ...entry("2026-12-06T10-00-00-000-aaaaaaaa", ""),
+            label: "HANDOFF",
+            stamp: "<!-- HANDOFF 2026-12-06 10:00:00 [aaaaaaaa] -->",
+            text: [
+              "## Session Handoff",
+              "**Goals:**",
+              "- Ship the release",
+              "**Files:**",
+              "- Read: /home/user/very/long/path/to/a/file.ts",
+              "- Read: /home/user/another/long/path.ts",
+              "**Commits:**",
+              "- abc1234",
+              "**Preferences:**",
+              "- prefers pnpm",
+              "**Open scratchpad items:**",
+              "- [ ] Fix auth bug",
+              "**Recent daily log context:**",
+              "- some earlier note",
+            ].join("\n"),
+          },
+        ],
+      }),
+    );
+
+    expect(block).toContain("Ship the release");
+    expect(block).toContain("prefers pnpm");
+    expect(block).toContain("abc1234");
+    // The file-access trace is archive material, not prompt material.
+    expect(block).not.toContain("very/long/path");
+    // The scratchpad and the log tail are injected by their own sections.
+    expect(block).not.toContain("Fix auth bug");
+    expect(block).not.toContain("some earlier note");
+  });
+
+  it("injects an agent-written daily note in full", () => {
+    const block = buildContext(
+      source({
+        today: [
+          {
+            ...entry("2026-12-06T10-00-00-000-aaaaaaaa", ""),
+            label: null,
+            text: "- Read: /home/user/file.ts\n- decided to use pnpm",
+          },
+        ],
+      }),
+    );
+
+    expect(block).toContain("file.ts");
+    expect(block).toContain("decided to use pnpm");
+  });
+});
+
+describe("the session summary slice", () => {
+  it("keeps the provider's own section labels and drops the file list", () => {
+    const block = buildContext(
+      source({
+        today: [
+          {
+            ...entry("2026-12-06T10-00-00-000-aaaaaaaa", ""),
+            label: "SESSION",
+            stamp: "<!-- SESSION 2026-12-06 10:00:00 [aaaaaaaa] -->",
+            text: [
+              "## Session Summary",
+              "**Session Goal:**",
+              "- Ship the release",
+              "**Files & Changes:**",
+              "- Read: /home/user/some/very/long/path.ts",
+              "**Commits:**",
+              "- abc1234",
+              "**User Preferences:**",
+              "- prefers pnpm",
+            ].join("\n"),
+          },
+        ],
+      }),
+    );
+
+    expect(block).toContain("Ship the release");
+    expect(block).toContain("abc1234");
+    expect(block).toContain("prefers pnpm");
+    expect(block).not.toContain("very/long/path");
+    // The heading is dropped — the stamp identifies the block.
+    expect(block).not.toContain("## Session Summary");
+  });
+
+  it("drops a lifecycle block that has nothing semantic left", () => {
+    const block = buildContext(
+      source({
+        today: [
+          {
+            ...entry("2026-12-06T10-00-00-000-aaaaaaaa", ""),
+            label: "HANDOFF",
+            stamp: "<!-- HANDOFF 2026-12-06 10:00:00 [aaaaaaaa] -->",
+            text: [
+              "## Session Handoff",
+              "**Files:**",
+              "- Read: /home/user/file.ts",
+            ].join("\n"),
+          },
+        ],
+      }),
+    );
+
+    expect(block).not.toContain("Session Handoff");
+    expect(block).not.toContain("file.ts");
   });
 });

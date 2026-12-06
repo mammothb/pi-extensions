@@ -12,12 +12,14 @@ import type { Curation } from "./types";
  * special blocks such as `<!-- HANDOFF 2026-02-15 14:30:00 [a1b2c3d4] -->`.
  */
 const STAMP_RE =
-  /^<!--\s*(?:[A-Z][A-Z0-9 _-]*\s+)?(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})\s+\[([^\]]*)\]\s*-->$/;
+  /^<!--\s*(?:([A-Z][A-Z0-9 _-]*)\s+)?(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})\s+\[([^\]]*)\]\s*-->$/;
 
 /** A parsed stamp comment. */
 export interface Stamp {
   /** The comment line verbatim. */
   raw: string;
+  /** The optional label — `HANDOFF`, `SESSION`. */
+  label: string | null;
   /** Local calendar day, `YYYY-MM-DD`. */
   date: string;
   /** Local wall time, `HH:MM:SS`. */
@@ -112,8 +114,16 @@ export function sessionToken(sessionId?: string): string {
 }
 
 /** Format the stamp comment for `date` and `token`. */
-export function formatStamp(date: Date, token: string): string {
-  return `<!-- ${dateStr(date)} ${timeStr(date)} [${token}] -->`;
+/**
+ * Format the stamp comment for `date` and `token`.
+ *
+ * `label` marks a special block — the lifecycle writers use `HANDOFF` and
+ * `SESSION` — and is parsed back out of the stamp.
+ */
+export function formatStamp(date: Date, token: string, label?: string): string {
+  return label
+    ? `<!-- ${label} ${dateStr(date)} ${timeStr(date)} [${token}] -->`
+    : `<!-- ${dateStr(date)} ${timeStr(date)} [${token}] -->`;
 }
 
 /** Parse a stamp comment. Returns null when the line is not a stamp. */
@@ -122,9 +132,10 @@ export function parseStamp(line: string): Stamp | null {
   if (!match) {
     return null;
   }
-  const [, date, time, token] = match;
+  const [, label, date, time, token] = match;
   return {
     raw: line,
+    label: label ?? null,
     date: date as string,
     time: time as string,
     token: token as string,
