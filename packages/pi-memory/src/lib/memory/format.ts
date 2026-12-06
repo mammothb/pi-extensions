@@ -1,4 +1,6 @@
+import type { CorpusDoc } from "./corpus";
 import { preview } from "./preview";
+import type { RankedDocument } from "./rank";
 import type { ScratchpadItem } from "./scratchpad";
 import type { Entry, WriteResult } from "./types";
 
@@ -70,4 +72,89 @@ export function formatScratchpadItems(items: ScratchpadItem[]): string {
     .map((item) => `- [${item.done ? "x" : " "}] ${item.text}`)
     .join("\n");
   return preview(body);
+}
+
+/** Split text into sentences, keeping the terminator. */
+const sentences = (text: string): string[] =>
+  text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+/**
+ * The sentence that matches one of the terms (A14).
+ *
+ * A sentence, not the whole entry: the model gets the one line that answers
+ * the question without paying for the rest of the entry.
+ */
+export function sentenceSnippet(
+  text: string,
+  terms: string[],
+  maxLength = 240,
+): string | undefined {
+  if (terms.length === 0) {
+    return undefined;
+  }
+  const patterns = terms.map((term) => {
+    try {
+      return new RegExp(term, "i");
+    } catch {
+      return new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    }
+  });
+  for (const sentence of sentences(text)) {
+    if (patterns.some((pattern) => pattern.test(sentence))) {
+      return sentence.length > maxLength
+        ? `${sentence.slice(0, maxLength)}…`
+        : sentence;
+    }
+  }
+  return undefined;
+}
+
+/** One search result, model-facing. */
+export function formatSearchResult(
+  result: RankedDocument,
+  terms: string[],
+): string {
+  const doc: CorpusDoc = result.doc;
+  const snippet = sentenceSnippet(doc.text, terms);
+  const head = `[${doc.docId}] ${doc.kind} ${doc.date}`;
+  const tags = doc.tags.length > 0 ? ` #${doc.tags.join(" #")}` : "";
+  const links = doc.links.length > 0 ? ` [[${doc.links.join("]] [[")}]]` : "";
+  return `${head}${tags}${links}\n${snippet ?? doc.text}`;
+}
+
+/** The search results, model-facing. */
+export function formatSearchResults(
+  results: RankedDocument[],
+  terms: string[],
+  options: { explain?: boolean } = {},
+): string {
+  if (results.length === 0) {
+    return "No matching memories.";
+  }
+  const body = results
+    .map((result) => {
+      const line = formatSearchResult(result, terms);
+      if (!options.explain) {
+        return line;
+      }
+      const trace = result.explain
+        .map(
+          (c) =>
+            `    ${c.signal} (w=${c.weight}) rank=${c.rank} score=${c.score.toFixed(3)} +${c.contribution.toFixed(4)}`,
+        )
+        .join("\n");
+      return `${line}\n  fused=${result.score.toFixed(4)}\n${trace}`;
+    })
+    .join("\n\n");
+  return preview(body);
+}
+
+/** One entry fetched by docid, model-facing. */
+export function formatMemoryGet(doc: CorpusDoc): string {
+  const head = `[${doc.docId}] ${doc.kind} ${doc.date}${doc.createdAt ? ` (${doc.createdAt})` : ""}`;
+  const meta = `  source: ${doc.source}${doc.line > 0 ? `:${doc.line}` : ""}`;
+  return `${head}\n${meta}\n\n${doc.text}`;
 }

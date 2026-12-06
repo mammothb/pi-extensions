@@ -1,5 +1,9 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { expandTilde } from "@mammothb/pi-shared";
 import { Type } from "typebox";
+import { loadSettings } from "./lib/compact/settings";
+import { loadAliases } from "./lib/memory/aliases";
+import { buildCorpus } from "./lib/memory/corpus";
 import {
   formatStamp,
   isValidDateStr,
@@ -10,8 +14,10 @@ import {
   formatDailyDates,
   formatDailyEntries,
   formatLongTermEntries,
+  formatMemoryGet,
   formatScratchpadFile,
   formatScratchpadItems,
+  formatSearchResults,
   formatStoredEntry,
 } from "./lib/memory/format";
 import {
@@ -20,12 +26,21 @@ import {
   storePaths,
 } from "./lib/memory/paths";
 import {
+  type AliasTable,
+  expandAliases,
+  lexicalVariants,
+  parseQueryDocument,
+  termPattern,
+} from "./lib/memory/query";
+import { buildSignals, fuse, type RankContext } from "./lib/memory/rank";
+import {
   addScratchpadItem,
   clearScratchpadDone,
   parseScratchpad,
   setScratchpadDone,
 } from "./lib/memory/scratchpad";
 import { MemoryStore } from "./lib/memory/store";
+import { safeRegex } from "./lib/search/bm25";
 import { noteMemoryWrite } from "./memory-injection";
 
 /** Open the memory store for the current environment. */
@@ -45,6 +60,18 @@ const errorResult = (text: string) => ({
   details: undefined,
   isError: true,
 });
+
+/** The alias table for the current configuration. */
+const loadAliasTable = (memoryDir: string): AliasTable => {
+  const settings = loadSettings();
+  if (!settings.aliases.enabled) {
+    return {};
+  }
+  const file = settings.aliases.file
+    ? expandTilde(settings.aliases.file)
+    : `${memoryDir}/aliases.json`;
+  return loadAliases(file);
+};
 
 export const registerMemoryTools = (pi: ExtensionAPI) => {
   pi.registerTool({
@@ -173,6 +200,150 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
 
       const entries = await store.listEntries();
       return textResult(formatLongTermEntries(entries));
+    },
+  });
+
+  pi.registerTool({
+    name: "mm_memory_search",
+    label: "Memory Search",
+    description:
+      "Search the durable memory — the decisions, preferences and facts that survive across " +
+      "sessions. Use it instead of guessing or re-asking. " +
+      "The query may be a plain question ('what did we decide about the database?') or a " +
+      "query document: 'lex:' for the search terms, 'hyde:' for a hypothetical answer passage " +
+      "you write yourself, 'vec:' for concepts in other words, 'intent:' for disambiguation. " +
+      "mode 'hybrid' (default) fuses several signals; 'keyword' is plain BM25. " +
+      "Each hit carries a docId — pass it to mm_memory_get to read the whole entry.",
+    promptSnippet:
+      "mm_memory_search: find what was decided or remembered in earlier sessions.",
+    parameters: Type.Object({
+      query: Type.String({
+        description:
+          "What to look for. Plain words work; a query document ('lex:', 'hyde:', 'vec:', 'intent:') is more precise.",
+      }),
+      mode: Type.Optional(
+        Type.Union([Type.Literal("keyword"), Type.Literal("hybrid")], {
+          description:
+            "'hybrid' (default) fuses BM25 with tag, link, recency and kind signals. 'keyword' is plain BM25.",
+        }),
+      ),
+      limit: Type.Optional(
+        Type.Number({
+          description: "How many hits to return (1-25). Default: 5.",
+        }),
+      ),
+      page: Type.Optional(
+        Type.Number({
+          description: "Page number (1-based) of the results. Default: 1.",
+        }),
+      ),
+      explain: Type.Optional(
+        Type.Boolean({
+          description:
+            "Show the per-signal score trace for every hit (which signal matched, its rank and weight).",
+        }),
+      ),
+    }),
+    async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
+      const settings = loadSettings();
+      const mode = params.mode ?? settings.search.mode;
+      const limit = Math.min(
+        25,
+        Math.max(1, Math.round(params.limit ?? settings.search.limit)),
+      );
+      const page = Math.max(1, Math.round(params.page ?? 1));
+
+      const paths = storePaths(resolveMemoryDir());
+      const store = new MemoryStore(paths);
+      const documents = await buildCorpus(store);
+      if (documents.length === 0) {
+        return textResult("No memories stored yet.");
+      }
+
+      const query = parseQueryDocument(params.query ?? "");
+      const aliases = loadAliasTable(paths.root);
+      const corpusTags = new Set(documents.flatMap((doc) => doc.tags));
+      const corpusLinks = new Set(documents.flatMap((doc) => doc.links));
+      const variants = lexicalVariants(query, corpusTags, corpusLinks).map(
+        (terms) => expandAliases(terms, aliases),
+      );
+
+      const ctx: RankContext = {
+        documents,
+        query,
+        variants,
+        aliases,
+        now: new Date(),
+      };
+
+      const signals = buildSignals(settings.search.signals, ctx).filter(
+        (signal) =>
+          mode === "hybrid" ||
+          signal.name.startsWith("bm25") ||
+          signal.name === "hyde",
+      );
+      const results = fuse(signals, ctx).filter((result) => {
+        if (query.negated.length === 0) {
+          return true;
+        }
+        return !query.negated.some((term) =>
+          safeRegex(termPattern(term)).test(result.doc.text),
+        );
+      });
+
+      const start = (page - 1) * limit;
+      const paged = results.slice(start, start + limit);
+      if (paged.length === 0) {
+        return textResult(
+          results.length === 0
+            ? "No matching memories."
+            : `No results on page ${page}.`,
+        );
+      }
+
+      const terms = variants.flat();
+      const header = `Found ${results.length} ${results.length === 1 ? "memory" : "memories"}${results.length > limit ? ` (page ${page} of ${Math.ceil(results.length / limit)})` : ""}.`;
+      const continuation =
+        start + limit < results.length
+          ? `\nUse page:${page + 1} for more results.`
+          : "";
+      return textResult(
+        `${header}\n\n${formatSearchResults(paged, terms, { explain: params.explain === true })}${continuation}`,
+      );
+    },
+  });
+
+  pi.registerTool({
+    name: "mm_memory_get",
+    label: "Memory Get",
+    description:
+      "Read one memory entry in full by its docId — the id mm_memory_search returns. Use it " +
+      "when a search hit looks relevant but the snippet is not enough.",
+    promptSnippet: "mm_memory_get: read one memory entry in full by docId.",
+    parameters: Type.Object({
+      docid: Type.String({
+        description:
+          "The docId of the entry (8 hex characters), as returned by mm_memory_search.",
+      }),
+    }),
+    async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
+      const docid = (params.docid ?? "").trim().toLowerCase();
+      if (!docid) {
+        return errorResult("`docid` is required.");
+      }
+
+      const paths = storePaths(resolveMemoryDir());
+      const store = new MemoryStore(paths);
+      const documents = await buildCorpus(store);
+      const found =
+        documents.find((doc) => doc.docId === docid) ??
+        documents.find((doc) => doc.id.toLowerCase() === docid);
+      if (!found) {
+        return errorResult(
+          `No memory with docId "${docid}". Use mm_memory_search to find the right one.`,
+        );
+      }
+      return textResult(formatMemoryGet(found));
     },
   });
 

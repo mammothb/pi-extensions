@@ -87,10 +87,12 @@ const readScratchpadFile = (): string =>
   readFileSync(join(memoryDir, "SCRATCHPAD.md"), "utf-8");
 
 describe("tool registration", () => {
-  it("registers the three memory tools", () => {
+  it("registers the memory tools", () => {
     const { tools } = createMockPi();
     expect([...tools.keys()].sort()).toEqual([
+      "mm_memory_get",
       "mm_memory_read",
+      "mm_memory_search",
       "mm_memory_write",
       "mm_scratchpad",
     ]);
