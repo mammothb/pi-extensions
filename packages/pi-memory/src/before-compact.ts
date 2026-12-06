@@ -4,6 +4,7 @@ import type {
   ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { convertToLlm } from "@earendil-works/pi-coding-agent";
+import { MmBinaryNotFoundError } from "./lib/compact/binary";
 import {
   buildOwnCut,
   collectLiveMessages,
@@ -44,6 +45,8 @@ interface BeforeCompactState {
   lastStats: CompactionStats | null;
   lastCompactWasMmCompact: boolean;
   pendingFollowUpPrompt: string | null;
+  /** Why the last mm-compaction could not run, if it could not. */
+  lastFailure: string | null;
 }
 
 export function createBeforeCompactHook() {
@@ -51,6 +54,7 @@ export function createBeforeCompactHook() {
     lastStats: null,
     lastCompactWasMmCompact: false,
     pendingFollowUpPrompt: null,
+    lastFailure: null,
   };
 
   const register = (pi: ExtensionAPI) => {
@@ -58,8 +62,9 @@ export function createBeforeCompactHook() {
   };
 
   const getLastStats = () => state.lastStats;
+  const getLastFailure = () => state.lastFailure;
 
-  return { register, getLastStats };
+  return { register, getLastStats, getLastFailure };
 }
 
 // Singleton for the default export — tests use createBeforeCompactHook() directly.
@@ -67,6 +72,7 @@ const defaultHook = createBeforeCompactHook();
 
 export const registerBeforeCompactHook = defaultHook.register;
 export const getLastCompactionStats = defaultHook.getLastStats;
+export const getLastCompactionFailure = defaultHook.getLastFailure;
 
 const formatTokens = (n: number): string => {
   if (n >= 1000) {
@@ -271,6 +277,7 @@ function registerHookWithState(pi: ExtensionAPI, state: BeforeCompactState) {
     const { preparation, branchEntries, customInstructions } = event;
     const { reason, willRetry } = readCompactionEventContext(event);
     const settings = loadSettings();
+    state.lastFailure = null;
 
     const {
       isMmCompact,
@@ -363,10 +370,31 @@ function registerHookWithState(pi: ExtensionAPI, state: BeforeCompactState) {
 
     const config = settings;
 
-    const summary = compile({
-      messages,
-      previousSummary: preparation.previousSummary,
-    });
+    let summary: string;
+    try {
+      summary = compile({
+        messages,
+        previousSummary: preparation.previousSummary,
+      });
+    } catch (err) {
+      if (err instanceof MmBinaryNotFoundError) {
+        // No summary provider available (mm binary missing). Degrade:
+        // notify once, then let pi core compact — unless the user explicitly
+        // asked for /mm-compact, in which case cancelling is the honest
+        // outcome (silently compacting differently would misrepresent it).
+        state.lastFailure = err.message;
+        state.pendingFollowUpPrompt = null;
+        try {
+          ctx?.ui?.notify?.(err.message, "warning");
+        } catch {
+          // best-effort notification
+        }
+        const fallbackToCore =
+          !isMmCompact && (reason === "overflow" || willRetry);
+        return fallbackToCore ? undefined : { cancel: true };
+      }
+      throw err;
+    }
 
     const sectionNames = [...summary.matchAll(/^\[(.+?)\]/gm)]
       .map((m) => m[1])

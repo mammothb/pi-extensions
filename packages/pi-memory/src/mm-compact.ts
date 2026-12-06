@@ -1,6 +1,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
   formatCompactionStats,
+  getLastCompactionFailure,
   getLastCompactionStats,
 } from "./before-compact";
 import {
@@ -27,6 +28,11 @@ export const registerMmCompactCommand = (pi: ExtensionAPI) => {
           }
         },
         onError: (err) => {
+          const failure = getLastCompactionFailure();
+          if (failure) {
+            ctx.ui.notify(failure, "error");
+            return;
+          }
           if (
             err.message === "Compaction cancelled" ||
             err.message === "Already compacted"
