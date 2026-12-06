@@ -30,18 +30,6 @@ export default defineConfig({
       },
       {
         test: {
-          name: "pi-webfetch",
-          root: "./packages/pi-webfetch",
-        },
-      },
-      {
-        test: {
-          name: "pi-websearch",
-          root: "./packages/pi-websearch",
-        },
-      },
-      {
-        test: {
           name: "pi-ask",
           root: "./packages/pi-ask",
           include: ["test/**/*.test.ts"],

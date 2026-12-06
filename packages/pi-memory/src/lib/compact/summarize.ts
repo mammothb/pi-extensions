@@ -1,55 +1,17 @@
-import { execFileSync } from "node:child_process";
 import type { Message } from "@earendil-works/pi-ai";
+import { MmBinaryNotFoundError } from "./binary";
+import { SECTION_SEPARATOR, type SummaryResponse } from "./summary-contract";
+import {
+  createSummaryProvider,
+  type SummaryProvider,
+} from "./summary-provider";
 
 // ── CompileInput ──
 
-interface CompileInput {
+export interface CompileInput {
   messages: Message[];
   previousSummary?: string;
 }
-
-// ── PiRequest / PiResponse (protocol with mm-cli) ──
-
-interface PiRequest {
-  messages: Message[];
-  previousSummary?: string;
-}
-
-interface PiResponse {
-  summary: string;
-  stats: {
-    messagesIn: number;
-    blocksOut: number;
-    toolCalls: number;
-    toolResults: number;
-    tokenCount: number;
-  };
-}
-
-// ── Binary discovery ──
-
-/** Resolve the path to the `mm` binary. */
-const findMmBinary = (): string => {
-  if (process.env.MM_CLI_PATH) {
-    return process.env.MM_CLI_PATH;
-  }
-
-  // Try `which mm` first (cross-platform)
-  try {
-    const result = execFileSync("which", ["mm"], { encoding: "utf-8" }); // NOSONAR — CLI tool, PATH is user-controlled
-    const found = result.trim();
-    if (found) {
-      return found;
-    }
-  } catch {
-    // which not found or mm not on PATH — fall through
-  }
-
-  throw new Error(
-    "mm not found. Install with: cargo install mm-cli\n" +
-      "Or set MM_CLI_PATH to the mm binary location.",
-  );
-};
 
 // ── Word wrapping ──
 
@@ -96,7 +58,7 @@ const wrapLongLines = (text: string, maxChars = TUI_SAFE_LINE_CHARS): string =>
 
 /** Appended once to the final summary so it doesn't compound across compactions.
  *  Must match the string stripped in merge.rs. */
-const RECALL_NOTE =
+export const RECALL_NOTE =
   "Use `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.";
 
 /** Strip RECALL_NOTE from a previous summary so it doesn't compound. */
@@ -113,50 +75,41 @@ const stripRecallNote = (text: string): string => {
 
 // ── Compile ──
 
-const SECTION_SEPARATOR = "\n\n---\n\n";
-
 /**
- * Compile a compaction summary by delegating to the `mm pi` subprocess.
+ * Compile a compaction summary through the summary provider seam.
  *
  * All heavy computation (normalize, filter noise, section extraction, brief
- * compilation, merge with previous summary) is handled by mm-cli. The shim
- * only wraps the subprocess call and appends the RECALL_NOTE.
+ * compilation, merge with previous summary) is handled by the provider. The
+ * shim only wraps the call and appends the RECALL_NOTE.
+ *
+ * @throws {MmBinaryNotFoundError} when no provider is available.
  */
-export const compile = (input: CompileInput): string => {
-  const mmBin = findMmBinary();
+export const compile = (input: CompileInput): string =>
+  formatSummary(compileWithProvider(createSummaryProvider(), input));
 
-  const request: PiRequest = {
+/**
+ * Compile through an explicit provider. Used by the contract tests and by
+ * callers that want to choose (or stub) the provider.
+ */
+export const compileWithProvider = (
+  provider: SummaryProvider,
+  input: CompileInput,
+): SummaryResponse => {
+  return provider.compile({
     messages: input.messages,
     previousSummary: input.previousSummary
       ? stripRecallNote(input.previousSummary)
       : undefined,
-  };
+  });
+};
 
-  const stdin = JSON.stringify(request);
-  let stdout: string;
-  try {
-    stdout = execFileSync(mmBin, ["pi"], {
-      input: stdin,
-      encoding: "utf-8",
-      maxBuffer: 50 * 1024 * 1024, // 50 MB — large sessions
-      timeout: 60_000,
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`mm pi subprocess failed: ${message}`);
-  }
-
-  let response: PiResponse;
-  try {
-    response = JSON.parse(stdout) as PiResponse;
-  } catch {
-    throw new Error(`Failed to parse mm pi output: ${stdout.slice(0, 200)}`);
-  }
-
+/** Format a provider response into the final summary text. */
+export const formatSummary = (response: SummaryResponse): string => {
   const merged = response.summary;
   if (!merged) {
     return "";
   }
-
   return wrapLongLines(merged + SECTION_SEPARATOR + RECALL_NOTE);
 };
+
+export { MmBinaryNotFoundError };

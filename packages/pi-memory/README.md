@@ -32,6 +32,35 @@ extraction, brief compilation, merge with previous summary) is handled by
 mm-cli. The shim only wraps the subprocess call and handles session file
 reading/searching.
 
+### Summary provider seam
+
+`compile()` talks to a `SummaryProvider` rather than to the binary directly:
+
+```
+compile() ──> SummaryProvider ──> RustSummaryProvider ──> mm pi (subprocess)
+                    ▲
+                    └── (future) LocalSummaryProvider — a ported mm-cli pipeline
+```
+
+The provider interface lives in `src/lib/compact/summary-provider.ts`; the wire
+and text contract is frozen in `src/lib/compact/summary-contract.ts` and
+pinned by `test/summary-contract.test.ts` (including a golden summary
+fixture). Replacing the provider with a local implementation is a one-file
+change, and the contract test proves the two behave identically.
+
+### Degradation
+
+If the `mm` binary is not installed, the extension does not break:
+
+* the `before-compact` hook notifies once and falls back to pi core's own
+  compaction on **any** automatic compaction (threshold or overflow); an
+  explicit `/mm-compact` is cancelled with an explanation rather than
+  silently compacting differently;
+* `/mm-recall` and `mm_recall` are unaffected — they never needed the binary.
+
+Binary discovery is in-process (no `which`/`where` subprocess), honours
+`MM_CLI_PATH`, and works on Windows (`PATHEXT` probing, case-insensitive).
+
 ## Settings
 
 Configured via `~/.pi/agent/pi-memory.json`:
