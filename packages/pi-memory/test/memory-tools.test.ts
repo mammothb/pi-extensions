@@ -90,7 +90,9 @@ describe("tool registration", () => {
   it("registers the memory tools", () => {
     const { tools } = createMockPi();
     expect([...tools.keys()].sort()).toEqual([
+      "mm_memory_forget",
       "mm_memory_get",
+      "mm_memory_purge",
       "mm_memory_read",
       "mm_memory_search",
       "mm_memory_write",
@@ -203,6 +205,123 @@ describe("mm_memory_write", () => {
     );
     expect(bodies.some((body) => body.includes("one"))).toBe(true);
     expect(bodies.some((body) => body.includes("two"))).toBe(true);
+  });
+});
+
+describe("mm_memory_write with supersedes", () => {
+  it("moves the replaced entry aside and says so", async () => {
+    const first = await invoke("mm_memory_write", {
+      content: "This repo uses pnpm.",
+    });
+    const docId = first.text.match(/docId `([0-9a-f]{8})`/)?.[1];
+    expect(docId).toBeTruthy();
+
+    const second = await invoke("mm_memory_write", {
+      content: "This repo uses npm.",
+      supersedes: docId,
+    });
+    expect(second.isError).toBe(false);
+    expect(second.text).toContain(`Superseded ${docId}`);
+
+    // The replaced entry is on disk, but out of the current entries.
+    const files = entryFiles();
+    expect(files.some((name) => name.endsWith(".superseded.md"))).toBe(true);
+    const read = await invoke("mm_memory_read", { target: "long_term" });
+    expect(read.text).toContain("npm");
+    expect(read.text).not.toContain("pnpm");
+  });
+
+  it("refuses a docId that does not exist", async () => {
+    const result = await invoke("mm_memory_write", {
+      content: "Something.",
+      supersedes: "deadbeef",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("deadbeef");
+  });
+
+  it("refuses to supersede a daily note", async () => {
+    const written = await invoke("mm_memory_write", {
+      content: "A daily note.",
+      target: "daily",
+    });
+    expect(written.isError).toBe(false);
+
+    const result = await invoke("mm_memory_write", {
+      content: "Something.",
+      supersedes: "deadbeef",
+    });
+    expect(result.isError).toBe(true);
+  });
+
+  it("refuses supersedes together with overwrite", async () => {
+    const result = await invoke("mm_memory_write", {
+      content: "Something.",
+      mode: "overwrite",
+      supersedes: "deadbeef",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("overwrite");
+  });
+});
+
+describe("mm_memory_forget", () => {
+  it("deletes the matching memories and reports what went", async () => {
+    await invoke("mm_memory_write", { content: "This repo uses pnpm." });
+    await invoke("mm_memory_write", { content: "Deploys happen on Fridays." });
+
+    const result = await invoke("mm_memory_forget", { match: "pnpm" });
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain("Deleted 1 memory");
+    expect(entryFiles()).toHaveLength(1);
+  });
+
+  it("says so when nothing matched", async () => {
+    await invoke("mm_memory_write", { content: "This repo uses pnpm." });
+    const result = await invoke("mm_memory_forget", { match: "nothing here" });
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain("nothing deleted");
+    expect(entryFiles()).toHaveLength(1);
+  });
+
+  it("needs a match", async () => {
+    const result = await invoke("mm_memory_forget", { match: "  " });
+    expect(result.isError).toBe(true);
+  });
+});
+
+describe("mm_memory_purge", () => {
+  it("previews without confirm and deletes with it", async () => {
+    const first = await invoke("mm_memory_write", {
+      content: "This repo uses pnpm.",
+    });
+    const docId = first.text.match(/docId `([0-9a-f]{8})`/)?.[1];
+    await invoke("mm_memory_write", {
+      content: "This repo uses npm.",
+      supersedes: docId,
+    });
+
+    const preview = await invoke("mm_memory_purge");
+    expect(preview.isError).toBe(false);
+    expect(preview.text).toContain("would remove 1 superseded");
+    expect(
+      entryFiles().filter((n) => n.endsWith(".superseded.md")),
+    ).toHaveLength(1);
+
+    const purged = await invoke("mm_memory_purge", { confirm: true });
+    expect(purged.isError).toBe(false);
+    expect(purged.text).toContain("Purged 1 superseded memory");
+    expect(
+      entryFiles().filter((n) => n.endsWith(".superseded.md")),
+    ).toHaveLength(0);
+    // The current fact survives.
+    expect(entryFiles()).toHaveLength(1);
+  });
+
+  it("says so when there is nothing to purge", async () => {
+    await invoke("mm_memory_write", { content: "This repo uses pnpm." });
+    const result = await invoke("mm_memory_purge", { confirm: true });
+    expect(result.text).toContain("Nothing to purge");
   });
 });
 

@@ -82,3 +82,36 @@ export const ENTRY_ID_RE =
 export function isValidEntryId(id: string): boolean {
   return ENTRY_ID_RE.test(id);
 }
+
+/**
+ * The suffix that marks a superseded entry file.
+ *
+ * The superseded state lives in the *file name*, not in the entry body: a
+ * store can tell what is superseded from a directory listing, without
+ * reading (and parsing) every entry. Marking is then a rename, which leaves
+ * the entry's contents — and therefore its identity — untouched, so
+ * un-marking it by hand is a rename back.
+ */
+export const SUPERSEDED_SUFFIX = ".superseded";
+
+/** The file name of an entry: `<id>.md`, or `<id>.superseded.md`. */
+export function entryFileName(id: string, superseded = false): string {
+  return `${id}${superseded ? SUPERSEDED_SUFFIX : ""}.md`;
+}
+
+/**
+ * Split an entry file name into its id and superseded state.
+ *
+ * Returns null for anything that is not a well-formed entry file.
+ */
+export function parseEntryFileName(
+  name: string,
+): { id: string; superseded: boolean } | null {
+  if (!name.endsWith(".md")) {
+    return null;
+  }
+  const stem = name.slice(0, -3);
+  const superseded = stem.endsWith(SUPERSEDED_SUFFIX);
+  const id = superseded ? stem.slice(0, -SUPERSEDED_SUFFIX.length) : stem;
+  return isValidEntryId(id) ? { id, superseded } : null;
+}

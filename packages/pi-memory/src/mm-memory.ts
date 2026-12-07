@@ -62,6 +62,7 @@ const formatConfig = (
 const formatStore = async (store: MemoryStore): Promise<string> => {
   const entries = await store.listEntries();
   const daily = await store.listDaily();
+  const superseded = await store.listSuperseded();
   const scratchpad = parseScratchpad(await store.readScratchpad());
   const open = scratchpad.filter((item) => !item.done);
   const done = scratchpad.filter((item) => item.done);
@@ -69,6 +70,7 @@ const formatStore = async (store: MemoryStore): Promise<string> => {
   return [
     "mm-memory — store",
     `  entries:       ${entries.length}`,
+    `  superseded:    ${superseded.length}${superseded.length > 0 ? " (kept on disk, out of the prompt and the search)" : ""}`,
     `  daily logs:    ${daily.dates.length}${daily.dates.length > 0 ? ` (${daily.dates.slice(0, 3).join(", ")}${daily.dates.length > 3 ? ", …" : ""})` : ""}`,
     `  scratchpad:    ${open.length} open, ${done.length} done`,
     `  today:         ${todayStr()}`,

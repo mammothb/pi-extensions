@@ -6,6 +6,7 @@ import {
   rename,
   rm,
   stat,
+  unlink,
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -13,7 +14,6 @@ import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import {
   type Block,
   dateStr,
-  docIdFor,
   formatStamp,
   isValidDateStr,
   normalizeBody,
@@ -21,7 +21,18 @@ import {
   sessionToken,
   splitBlocks,
 } from "./entries";
-import { formatEntryId, isValidEntryId } from "./paths";
+import {
+  entryFileName,
+  formatEntryId,
+  isValidEntryId,
+  parseEntryFileName,
+} from "./paths";
+import {
+  entryDocId,
+  parseSupersedeMarkers,
+  supersedesMarker,
+  withMarker,
+} from "./supersede";
 import type {
   Entry,
   EntryKind,
@@ -37,6 +48,11 @@ export interface WriteOptions {
   sessionId?: string;
   /** A label for the stamp, e.g. `HANDOFF`. */
   label?: string;
+  /**
+   * The docId of the entry this one replaces. The marker is written into the
+   * new entry; the old entry is marked separately (see `markSuperseded`).
+   */
+  supersedes?: string;
 }
 
 const readFileIfExists = async (path: string): Promise<string | null> => {
@@ -71,14 +87,23 @@ export const writeFileAtomic = async (
 
 const entryFromBlock = (
   block: Block,
-  meta: { kind: EntryKind; date: string; source: string; id: string },
+  meta: {
+    kind: EntryKind;
+    date: string;
+    source: string;
+    id: string;
+    superseded?: boolean;
+  },
 ): Entry => ({
   id: meta.id,
-  docId: docIdFor(block.text),
+  docId: entryDocId(block.text),
   kind: meta.kind,
   date: block.stamp?.date ?? meta.date,
   stamp: block.stamp?.raw ?? null,
   label: block.stamp?.label ?? null,
+  superseded: meta.superseded ?? false,
+  supersededBy: null,
+  supersedes: parseSupersedeMarkers(block.text).supersedes ?? null,
   createdAt: block.stamp?.timestamp ?? null,
   sessionId: block.stamp?.token ?? null,
   text: block.text,
@@ -157,14 +182,26 @@ export class MemoryStore {
     }
 
     const stamp = formatStamp(now, token);
-    const file = body ? `${stamp}\n${body}\n` : `${stamp}\n`;
+    const marker = options.supersedes
+      ? supersedesMarker(options.supersedes)
+      : null;
+    const entry = body ? `${stamp}\n${body}\n` : `${stamp}\n`;
+    const file = marker ? withMarker(entry, marker) : entry;
     await writeFileAtomic(path, file);
+
+    const docId = entryDocId(body);
+    if (options.supersedes) {
+      // Two-sided: the new entry points back, the old one points forward.
+      // Without the second half the lineage is one-sided and the old entry
+      // would still be injected as if it were current.
+      await this.markSuperseded(options.supersedes, docId);
+    }
 
     return {
       target: "long_term" as const,
       path,
       id,
-      docId: docIdFor(body),
+      docId,
       bytes: Buffer.byteLength(file, "utf-8"),
     };
   }
@@ -205,17 +242,17 @@ export class MemoryStore {
       target: "daily" as const,
       path,
       id: date,
-      docId: docIdFor(body),
+      docId: entryDocId(body),
       bytes: Buffer.byteLength(block, "utf-8"),
     };
   }
 
   /** Read one long-term entry by id. Returns null when it does not exist. */
-  async readEntry(id: string): Promise<Entry | null> {
+  async readEntry(id: string, superseded = false): Promise<Entry | null> {
     if (!isValidEntryId(id)) {
       return null;
     }
-    const path = join(this.paths.entriesDir, `${id}.md`);
+    const path = join(this.paths.entriesDir, entryFileName(id, superseded));
     const raw = await readFileIfExists(path);
     if (raw === null) {
       return null;
@@ -229,24 +266,27 @@ export class MemoryStore {
       date: id.slice(0, 10),
       source: path,
       id,
+      superseded,
     });
   }
 
-  /** List the curated entries, newest first. */
+  /**
+   * The current curated entries, newest first.
+   *
+   * Superseded entries are not listed: their file name says so, so they are
+   * skipped without ever being read.
+   */
   async listEntries(): Promise<Entry[]> {
     const names = await readdir(this.paths.entriesDir).catch(
       () => [] as string[],
     );
     const entries: Entry[] = [];
     for (const name of names) {
-      if (!name.endsWith(".md")) {
+      const parsed = parseEntryFileName(name);
+      if (!parsed || parsed.superseded) {
         continue;
       }
-      const id = name.slice(0, -3);
-      if (!isValidEntryId(id)) {
-        continue;
-      }
-      const entry = await this.readEntry(id);
+      const entry = await this.readEntry(parsed.id);
       if (entry) {
         entries.push(entry);
       }
@@ -289,6 +329,186 @@ export class MemoryStore {
     return { target: "list", text: null, entries: [], dates };
   }
 
+  /**
+   * Mark an entry as superseded by a newer one.
+   *
+   * A rename: `<id>.md` becomes `<id>.superseded.md`. The contents — and
+   * therefore the entry's identity — are untouched, so un-marking it by hand
+   * (renaming it back) restores it exactly.
+   */
+  async markSuperseded(docId: string, _newDocId: string): Promise<boolean> {
+    const entry = await this.findByDocId(docId);
+    if (!entry) {
+      return false;
+    }
+    if (entry.kind !== "long_term") {
+      return false;
+    }
+    if (entry.superseded) {
+      return true;
+    }
+    const from = entry.source;
+    const to = join(this.paths.entriesDir, entryFileName(entry.id, true));
+    await withFileMutationQueue(from, async () => {
+      await rename(from, to);
+    });
+    return true;
+  }
+
+  /** Find an entry by its docId, in the curated store or in a daily log. */
+  async findByDocId(docId: string): Promise<Entry | null> {
+    for (const entry of await this.listEntries()) {
+      if (entry.docId === docId) {
+        return entry;
+      }
+    }
+    for (const entry of await this.listSuperseded()) {
+      if (entry.docId === docId) {
+        return entry;
+      }
+    }
+    const daily = await this.listDaily();
+    for (const date of daily.dates) {
+      const read = await this.readDaily(date);
+      for (const entry of read?.entries ?? []) {
+        if (entry.docId === docId) {
+          return entry;
+        }
+      }
+    }
+    return null;
+  }
+
+  /** The curated entries that were replaced by a later one. */
+  async listSuperseded(): Promise<Entry[]> {
+    const names = await readdir(this.paths.entriesDir).catch(
+      () => [] as string[],
+    );
+    const superseded: Entry[] = [];
+    for (const name of names) {
+      const parsed = parseEntryFileName(name);
+      if (!parsed?.superseded) {
+        continue;
+      }
+      const entry = await this.readEntry(parsed.id, true);
+      if (entry) {
+        superseded.push(entry);
+      }
+    }
+    return superseded.sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+  }
+
+  /**
+   * Delete every entry whose text contains `match` (case-insensitive).
+   *
+   * A hard delete: the curated file is removed, or the stamped block is cut
+   * out of its daily log. Nothing is kept — unless the user keeps their own
+   * backups.
+   */
+  async forget(match: string): Promise<Entry[]> {
+    const needle = match.trim().toLowerCase();
+    if (!needle) {
+      return [];
+    }
+    const removed: Entry[] = [];
+
+    for (const entry of await this.listEntries()) {
+      if (entry.text.toLowerCase().includes(needle)) {
+        await this.deleteEntryFile(entry.source);
+        removed.push(entry);
+      }
+    }
+    for (const entry of await this.listSuperseded()) {
+      if (entry.text.toLowerCase().includes(needle)) {
+        await this.deleteEntryFile(entry.source);
+        removed.push(entry);
+      }
+    }
+    const daily = await this.listDaily();
+    for (const date of daily.dates) {
+      const read = await this.readDaily(date);
+      for (const entry of read?.entries ?? []) {
+        if (!entry.text.toLowerCase().includes(needle)) {
+          continue;
+        }
+        if (await this.deleteDailyBlock(date, entry.docId)) {
+          removed.push(entry);
+        }
+      }
+    }
+    return removed;
+  }
+
+  /**
+   * Delete every superseded entry.
+   *
+   * Safe by construction: the fact survives in the entry that replaced it —
+   * only the old wording goes.
+   */
+  async purgeSuperseded(): Promise<{ removed: number; bytes: number }> {
+    const entries = await this.listSuperseded();
+    let bytes = 0;
+    for (const entry of entries) {
+      const raw = await readFileIfExists(entry.source);
+      bytes += raw ? Buffer.byteLength(raw, "utf-8") : 0;
+      await this.deleteEntryFile(entry.source);
+    }
+    return { removed: entries.length, bytes };
+  }
+
+  /** Delete an entry — a curated file, or a block inside a daily log. */
+  async deleteEntry(docId: string): Promise<boolean> {
+    const entry = await this.findByDocId(docId);
+    if (!entry) {
+      return false;
+    }
+    if (entry.kind === "long_term") {
+      await this.deleteEntryFile(entry.source);
+      return true;
+    }
+    return this.deleteDailyBlock(entry.date, docId);
+  }
+
+  /** Remove one entry file. */
+  async deleteEntryFile(path: string): Promise<void> {
+    await withFileMutationQueue(path, async () => {
+      await unlink(path).catch(() => {});
+    });
+  }
+
+  /** Remove one stamped block from a daily log. */
+  async deleteDailyBlock(date: string, docId: string): Promise<boolean> {
+    const path = join(this.paths.dailyDir, `${date}.md`);
+    const raw = await readFileIfExists(path);
+    if (raw === null) {
+      return false;
+    }
+    const lines = raw.split("\n");
+    const blocks = splitBlocks(raw);
+    const target = blocks.find((block) => entryDocId(block.text) === docId);
+    if (!target) {
+      return false;
+    }
+
+    // Drop the block's lines (the stamp and the body).
+    const start = target.startLine - 1;
+    const end = target.endLine;
+    const kept = [...lines.slice(0, start), ...lines.slice(end)];
+    const next = `${kept
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trimEnd()}\n`;
+    await this.replaceEntryFile(path, next);
+    return true;
+  }
+
+  /** Replace a file's contents, under that file's mutation queue. */
+  async replaceEntryFile(path: string, content: string): Promise<void> {
+    await withFileMutationQueue(path, async () => {
+      await writeFileAtomic(path, content);
+    });
+  }
+
   /** Read the scratchpad checklist. */
   async readScratchpad(): Promise<string> {
     return (await readFileIfExists(this.paths.scratchpadFile)) ?? "";
@@ -328,7 +548,7 @@ export class MemoryStore {
       target: "scratchpad",
       path: this.paths.scratchpadFile,
       id: null,
-      docId: docIdFor(body),
+      docId: entryDocId(body),
       bytes: Buffer.byteLength(file, "utf-8"),
     };
   }
@@ -348,5 +568,5 @@ const pathExists = async (path: string): Promise<boolean> => {
 
 const dailyBlockId = (date: string, block: Block): string => {
   const time = block.stamp?.time ?? "00-00-00";
-  return `${date}T${time.replace(/:/g, "-")}-${docIdFor(block.text)}`;
+  return `${date}T${time.replace(/:/g, "-")}-${entryDocId(block.text)}`;
 };

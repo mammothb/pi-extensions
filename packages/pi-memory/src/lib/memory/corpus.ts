@@ -1,5 +1,5 @@
-import { docIdFor } from "./entries";
 import type { MemoryStore } from "./store";
+import { entryDocId } from "./supersede";
 
 /**
  * One document in the searchable corpus.
@@ -75,7 +75,7 @@ export async function buildCorpus(store: MemoryStore): Promise<CorpusDoc[]> {
 
   for (const entry of await store.listEntries()) {
     docs.push({
-      docId: docIdFor(entry.text),
+      docId: entryDocId(entry.text),
       id: entry.id,
       kind: "long_term",
       date: entry.date,
@@ -96,7 +96,7 @@ export async function buildCorpus(store: MemoryStore): Promise<CorpusDoc[]> {
     }
     for (const entry of read.entries) {
       docs.push({
-        docId: docIdFor(entry.text),
+        docId: entryDocId(entry.text),
         id: entry.id,
         kind: "daily",
         date: entry.date,

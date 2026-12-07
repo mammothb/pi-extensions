@@ -38,6 +38,12 @@ export interface Entry {
   stamp: string | null;
   /** The stamp's label — `HANDOFF`, `SESSION` — or null. */
   label: string | null;
+  /** True when a later entry replaced this one. */
+  superseded: boolean;
+  /** The docId of the entry that replaced this one. */
+  supersededBy: string | null;
+  /** The docId of the entry this one replaces. */
+  supersedes: string | null;
   /** Local timestamp from the stamp, `YYYY-MM-DDTHH:MM:SS`. */
   createdAt: string | null;
   /** Session token recorded in the stamp. */

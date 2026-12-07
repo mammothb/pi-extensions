@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Message } from "@earendil-works/pi-ai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SummaryProvider } from "../src/lib/compact/summary-provider";
+import { todayStr } from "../src/lib/memory/entries";
 import {
   formatExitSummary,
   isTrivialSummary,
@@ -168,15 +169,16 @@ describe("the handoff", () => {
     await store.appendDaily("first note");
     await store.appendDaily("second note");
 
+    const today = todayStr();
     await writeHandoff(store, {
       summary: SUMMARY,
       sessionId: "a1b2c3d4",
-      now: new Date(2026, 11, 6, 14, 30, 0),
+      now: new Date(),
       logLines: 2,
       cutId: "cut-1",
     });
 
-    const raw = await store.readDaily("2026-12-06");
+    const raw = await store.readDaily(today);
     expect(raw?.text).toContain("second note");
   });
 });

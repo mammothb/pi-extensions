@@ -39,9 +39,9 @@ import {
   parseScratchpad,
   setScratchpadDone,
 } from "./lib/memory/scratchpad";
-import { MemoryStore } from "./lib/memory/store";
+import { MemoryStore, type WriteOptions } from "./lib/memory/store";
 import { safeRegex } from "./lib/search/bm25";
-import { noteMemoryWrite } from "./memory-injection";
+import { noteMemoryWrite, refreshMemorySnapshot } from "./memory-injection";
 
 /** Open the memory store for the current environment. */
 const openStore = (): MemoryStore => {
@@ -105,6 +105,12 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
             "'append' (default) adds a new long-term entry. 'overwrite' replaces the most recent long-term entry with this content. Long-term only.",
         }),
       ),
+      supersedes: Type.Optional(
+        Type.String({
+          description:
+            "The docId of the curated memory this one replaces (8 hex characters, from mm_memory_search or mm_memory_write). The old entry is kept on disk but leaves the prompt and the search results. Cannot be combined with mode 'overwrite'.",
+        }),
+      ),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const target = params.target ?? "long_term";
@@ -119,11 +125,44 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
       }
 
       const store = openStore();
-      const options = { sessionId: ctx.sessionManager.getSessionId() };
+      const options: WriteOptions = {
+        sessionId: ctx.sessionManager.getSessionId(),
+      };
       if (target === "daily") {
+        if (params.supersedes) {
+          return errorResult(
+            "`supersedes` applies to curated memories — the daily log is append-only. Use mm_memory_forget to remove a daily note.",
+          );
+        }
         const result = await store.appendDaily(content, options);
         await noteMemoryWrite();
         return textResult(formatStoredEntry(result, content));
+      }
+
+      if (params.supersedes) {
+        if (params.mode === "overwrite") {
+          return errorResult(
+            "`supersedes` cannot be combined with mode 'overwrite' — a superseding entry is a new entry, not a replacement of the newest one.",
+          );
+        }
+        const docId = params.supersedes.trim().toLowerCase();
+        const replaced = await store.findByDocId(docId);
+        if (!replaced) {
+          return errorResult(
+            `No memory with docId "${docId}" to supersede. Use mm_memory_search to find the right one.`,
+          );
+        }
+        if (replaced.kind !== "long_term") {
+          return errorResult(
+            `"${docId}" is a daily log entry — only curated memories can be superseded. Use mm_memory_forget to remove it.`,
+          );
+        }
+        if (replaced.superseded) {
+          return errorResult(
+            `"${docId}" is already superseded — it has been replaced by a later entry.`,
+          );
+        }
+        options.supersedes = docId;
       }
 
       const result =
@@ -131,7 +170,10 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
           ? await store.overwriteLatest(content, options)
           : await store.writeEntry(content, options);
       await noteMemoryWrite();
-      return textResult(formatStoredEntry(result, content));
+      const suffix = options.supersedes
+        ? `\n\nSuperseded ${options.supersedes}. It stays on disk, out of the prompt and out of the search results.`
+        : "";
+      return textResult(`${formatStoredEntry(result, content)}${suffix}`);
     },
   });
 
@@ -344,6 +386,104 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
         );
       }
       return textResult(formatMemoryGet(found));
+    },
+  });
+
+  pi.registerTool({
+    name: "mm_memory_forget",
+    label: "Memory Forget",
+    description:
+      "Delete memories containing a given text — a hard delete, not a correction. " +
+      "Use mm_memory_write with `supersedes` when a fact changed: that keeps the old entry " +
+      "on disk but takes it out of the prompt and the search results, so nothing is lost. " +
+      "Forget is for the things that should not be there at all.",
+    promptSnippet:
+      "mm_memory_forget: delete memories that should not be there (a hard delete).",
+    parameters: Type.Object({
+      match: Type.String({
+        description:
+          "The text to match (case-insensitive substring). Every matching memory is deleted.",
+      }),
+    }),
+    async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
+      const match = params.match?.trim() ?? "";
+      if (!match) {
+        return errorResult("`match` is required.");
+      }
+      const store = openStore();
+      const removed = await store.forget(match);
+      if (removed.length === 0) {
+        return textResult(`No memory matched "${match}" — nothing deleted.`);
+      }
+      // A deletion changes what the prompt should say: refresh the block.
+      await refreshMemorySnapshot();
+      const lines = removed
+        .slice(0, 10)
+        .map(
+          (entry) =>
+            `- [${entry.kind}] ${entry.text.replace(/\s+/g, " ").trim()}`,
+        );
+      const more =
+        removed.length > 10 ? `\n…and ${removed.length - 10} more.` : "";
+      return textResult(
+        `Deleted ${removed.length} ${removed.length === 1 ? "memory" : "memories"} matching "${match}".${more}\n\n${lines.join("\n")}`,
+      );
+    },
+  });
+
+  pi.registerTool({
+    name: "mm_memory_purge",
+    label: "Memory Purge",
+    description:
+      "Bulk-remove superseded memories — the entries a later entry replaced. " +
+      "Safe by construction: the current fact survives in the entry that replaced it, " +
+      "only the old wording goes. Without confirm: true it only previews what would go.",
+    promptSnippet:
+      "mm_memory_purge: bulk-remove superseded memories (needs confirm: true).",
+    parameters: Type.Object({
+      scope: Type.Optional(
+        Type.Literal("superseded", {
+          description:
+            "What to purge. 'superseded' (default) = the entries that were replaced by a later one.",
+        }),
+      ),
+      confirm: Type.Optional(
+        Type.Boolean({
+          description:
+            "Must be true to actually delete. Without it, the call previews what would be removed.",
+        }),
+      ),
+    }),
+    async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
+      const scope = params.scope ?? "superseded";
+      if (scope !== "superseded") {
+        return errorResult(
+          `Unknown purge scope "${scope}". The only scope is "superseded".`,
+        );
+      }
+      const store = openStore();
+      const superseded = await store.listSuperseded();
+      if (superseded.length === 0) {
+        return textResult("Nothing to purge — no superseded memories.");
+      }
+      const preview = superseded
+        .slice(0, 10)
+        .map(
+          (entry) =>
+            `- ${entry.text.replace(/\s+/g, " ").trim().slice(0, 160)}`,
+        );
+      const more =
+        superseded.length > 10 ? `\n…and ${superseded.length - 10} more.` : "";
+      if (params.confirm !== true) {
+        return textResult(
+          `mm_memory_purge would remove ${superseded.length} superseded ${superseded.length === 1 ? "memory" : "memories"} — the current facts stay untouched.\n\n${preview.join("\n")}${more}\n\nCall again with confirm: true to delete them.`,
+        );
+      }
+      const result = await store.purgeSuperseded();
+      await refreshMemorySnapshot();
+      return textResult(
+        `Purged ${result.removed} superseded ${result.removed === 1 ? "memory" : "memories"} (${result.bytes} bytes freed).`,
+      );
     },
   });
 
