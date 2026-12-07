@@ -1,3 +1,4 @@
+import type { ArchiveHit } from "./search-archive";
 import type { SearchHit } from "./search-entries";
 
 export const formatRecallOutput = (
@@ -26,5 +27,39 @@ export const formatRecallOutput = (
     return `#${e.index} [${e.role}]${fileSuffix} ${body}`;
   });
 
+  return `${header}\n\n${lines.join("\n\n")}`;
+};
+
+/**
+ * The notice shown when the archive scan ran out of budget.
+ *
+ * The hits are then a subset of the archive. Saying so is the difference
+ * between "this is what is there" and "this is everything" — and a search
+ * that says "no matches" when the scan was cut short is worse than useless.
+ */
+export const formatIncompleteNotice = (): string =>
+  "The archive scan hit its time budget — these results are partial, not the whole archive. Narrow the scope (scope:project, scope:range:<from>..<to>) and search again.";
+
+/** The archive hits, model-facing. Each hit names the session it came from. */
+export const formatArchiveOutput = (
+  hits: ArchiveHit[],
+  query: string,
+  label: string,
+  headerOverride?: string,
+): string => {
+  if (hits.length === 0) {
+    return `No matches for "${query}" in ${label}.`;
+  }
+  const header =
+    headerOverride ??
+    `Found ${hits.length} ${hits.length === 1 ? "match" : "matches"} for "${query}" in ${label}:`;
+  const lines = hits.map((hit) => {
+    const session = hit.session;
+    const body = hit.snippet ?? hit.entry.summary;
+    const files = hit.entry.files?.length
+      ? ` files:[${hit.entry.files.join(", ")}]`
+      : "";
+    return `#${hit.index} [${hit.entry.role}] (${session.date} ${session.id.slice(0, 8)})${files} ${body}`;
+  });
   return `${header}\n\n${lines.join("\n\n")}`;
 };

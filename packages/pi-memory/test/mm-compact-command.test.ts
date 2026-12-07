@@ -98,13 +98,14 @@ function createMockPi(options: { preHookError?: string } = {}) {
         notifyCalls.push({ msg, level });
       },
     },
-    compact: (compactOptions: any) => {
+    compact: async (compactOptions: any) => {
       if (options.preHookError) {
         // pi rejects before the hook runs.
         compactOptions.onError?.(new Error(options.preHookError));
         return;
       }
-      const result = beforeHandler?.(makeEvent("__mm_compact__"), ctx);
+      // The hook is async (it awaits the handoff write) — pi awaits it too.
+      const result = await beforeHandler?.(makeEvent("__mm_compact__"), ctx);
       if (result?.cancel) {
         compactOptions.onError?.(new Error("Compaction cancelled"));
         return;

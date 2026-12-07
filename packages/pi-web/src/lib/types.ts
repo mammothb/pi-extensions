@@ -1,6 +1,25 @@
-import { StringEnum } from "@earendil-works/pi-ai";
 import type { Static } from "typebox";
-import Type from "typebox";
+import Type, { type TUnsafe, Unsafe } from "typebox";
+
+/**
+ * A string enum schema: `{ type: "string", enum: [...] }`.
+ *
+ * Providers such as Google's API reject `anyOf`/`const` patterns, so a plain
+ * union of literals is not an option. pi-ai's `StringEnum` builds this shape
+ * but returns a `@earendil-works/pi-schema` type, which cannot be composed
+ * with this package's `typebox` schemas — `Static` degrades to `unknown` and
+ * `Type.Optional` stops being optional. `Type.Unsafe` keeps the same JSON
+ * shape with a precise static type.
+ */
+const StringEnum = <T extends readonly string[]>(
+  values: T,
+  options?: { description?: string },
+): TUnsafe<T[number]> =>
+  Unsafe<T[number]>({
+    type: "string",
+    enum: [...values],
+    ...(options?.description ? { description: options.description } : {}),
+  });
 
 // ── webfetch types ──────────────────────────────────────────────────────
 

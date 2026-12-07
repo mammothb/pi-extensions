@@ -1,4 +1,3 @@
-import { StringEnum } from "@earendil-works/pi-ai";
 import type {
   ExtensionAPI,
   ToolDefinition,
@@ -15,7 +14,7 @@ import {
   getExpandHint,
   renderError,
 } from "@mammothb/pi-shared";
-import { type Static, Type } from "typebox";
+import { type Static, type TUnsafe, Type, Unsafe } from "typebox";
 import type { GhSearchConfig } from "./config.js";
 import { applyTruncation } from "./lib/truncation.js";
 import type { GhSearchDetails } from "./lib/types.js";
@@ -23,6 +22,26 @@ import type { GhSearchDetails } from "./lib/types.js";
 const SEARCH_SCOPES = ["repos", "issues", "prs", "code", "commits"] as const;
 const SORT_ORDERS = ["asc", "desc"] as const;
 const ISSUE_PR_STATES = ["open", "closed"] as const;
+
+/**
+ * A string enum schema: `{ type: "string", enum: [...] }`.
+ *
+ * Providers such as Google's API reject `anyOf`/`const` patterns, so a plain
+ * union of literals is not an option. pi-ai's `StringEnum` builds this shape
+ * but returns a `@earendil-works/pi-schema` type, which cannot be composed
+ * with this package's `typebox` schemas — `Static` degrades to `unknown` and
+ * `Type.Optional` stops being optional. `Type.Unsafe` keeps the same JSON
+ * shape with a precise static type.
+ */
+const StringEnum = <T extends readonly string[]>(
+  values: T,
+  options?: { description?: string },
+): TUnsafe<T[number]> =>
+  Unsafe<T[number]>({
+    type: "string",
+    enum: [...values],
+    ...(options?.description ? { description: options.description } : {}),
+  });
 
 const DEFAULT_FIELDS: Record<string, string> = {
   repos:

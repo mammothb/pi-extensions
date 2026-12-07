@@ -27,6 +27,9 @@ import type {
   CompactionReason,
   MmCompactDetails,
 } from "./lib/compact/types";
+import { writeHandoff } from "./lib/memory/handoff";
+import { resolveMemoryDir, storePaths } from "./lib/memory/paths";
+import { MemoryStore } from "./lib/memory/store";
 
 export { MM_COMPACT_INSTRUCTION } from "./lib/compact/compact-args";
 
@@ -302,7 +305,7 @@ function registerHookWithState(
   state: BeforeCompactState,
   options: BeforeCompactHookOptions = {},
 ) {
-  pi.on("session_before_compact", (event, ctx) => {
+  pi.on("session_before_compact", async (event, ctx) => {
     const { preparation, branchEntries, customInstructions } = event;
     const { reason, willRetry } = readCompactionEventContext(event);
     const settings = loadSettings();
@@ -400,14 +403,15 @@ function registerHookWithState(
     const config = settings;
 
     let summary: string;
+    let rawSummary: string;
     try {
       const provider = options.provider ?? createSummaryProvider();
-      summary = formatSummary(
-        compileWithProvider(provider, {
-          messages,
-          previousSummary: preparation.previousSummary,
-        }),
-      );
+      const response = compileWithProvider(provider, {
+        messages,
+        previousSummary: preparation.previousSummary,
+      });
+      rawSummary = response.summary;
+      summary = formatSummary(response);
     } catch (err) {
       if (err instanceof MmBinaryNotFoundError) {
         // No summary provider available (mm binary missing). Degrade: notify
@@ -439,6 +443,22 @@ function registerHookWithState(
         return undefined;
       }
       throw err;
+    }
+
+    // The handoff: the structured summary plus the open scratchpad items,
+    // written into today's daily log. It must never break the compaction.
+    if (settings.handoff.enabled) {
+      try {
+        const store = new MemoryStore(storePaths(resolveMemoryDir()));
+        await writeHandoff(store, {
+          summary: rawSummary,
+          sessionId: ctx.sessionManager.getSessionId(),
+          logLines: settings.handoff.logLines,
+          cutId: firstKeptEntryId,
+        });
+      } catch {
+        // best-effort: a failed handoff must not fail the compaction
+      }
     }
 
     const sectionNames = [...summary.matchAll(/^\[(.+?)\]/gm)]

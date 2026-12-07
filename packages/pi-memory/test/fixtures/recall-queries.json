@@ -1,0 +1,358 @@
+{
+  "$comment": "Bench fixture for the durable memory corpus. The corpus entries are stable logical ids; the bench derives their docIds from the text, so editing an entry's text does not break the expectations. The `aliases` table is the user's vocabulary file - the shipped defaults were dropped on purpose, so a system without one is measured separately.",
+  "baseline": {
+    "recorded": "2026-12-07",
+    "k": 5,
+    "note": "Recorded with the corpus and queries as they stand. Later phases must not regress these numbers. Re-run `npx jiti packages/pi-memory/scripts/bench.ts` after changing the ranker.",
+    "expected": {
+      "keyword": {
+        "precisionAtK": 0.352,
+        "recall": 0.992,
+        "mrr": 1,
+        "map": 0.992,
+        "f1": 0.489
+      },
+      "hybrid": {
+        "precisionAtK": 0.352,
+        "recall": 0.992,
+        "mrr": 1,
+        "map": 0.992,
+        "f1": 0.489
+      }
+    }
+  },
+  "aliases": {
+    "pg": ["postgres", "postgresql"],
+    "k8s": ["kubernetes"],
+    "db": ["database"],
+    "ci": ["continuous-integration"]
+  },
+  "corpus": [
+    {
+      "id": "db-postgres",
+      "kind": "long_term",
+      "date": "2026-05-02",
+      "text": "#decision [[database-choice]] Chose PostgreSQL for all backend services."
+    },
+    {
+      "id": "db-migration",
+      "kind": "long_term",
+      "date": "2026-05-04",
+      "text": "#fact [[database]] The PostgreSQL 16 migration runs on deploy, not on boot."
+    },
+    {
+      "id": "pkg-pnpm",
+      "kind": "long_term",
+      "date": "2026-04-11",
+      "text": "#preference [[package-manager]] This repo always uses pnpm, never npm."
+    },
+    {
+      "id": "pkg-no-npm",
+      "kind": "long_term",
+      "date": "2026-04-11",
+      "text": "#constraint [[package-manager]] Never run npm in this repo - it creates a package-lock.json."
+    },
+    {
+      "id": "ci-github",
+      "kind": "long_term",
+      "date": "2026-05-19",
+      "text": "#decision [[ci]] CI runs on GitHub Actions with pnpm, not npm."
+    },
+    {
+      "id": "auth-jwt",
+      "kind": "long_term",
+      "date": "2026-05-22",
+      "text": "#decision [[auth]] The auth middleware validates a JWT and refreshes it with a rotating secret."
+    },
+    {
+      "id": "cache-redis",
+      "kind": "long_term",
+      "date": "2026-05-28",
+      "text": "#decision [[cache]] Redis is the cache layer; it is shared between the API and the worker."
+    },
+    {
+      "id": "deploy-fridays",
+      "kind": "long_term",
+      "date": "2026-06-03",
+      "text": "#fact [[deployment]] The team deploys to production on Fridays."
+    },
+    {
+      "id": "editor-neovim",
+      "kind": "long_term",
+      "date": "2026-05-30",
+      "text": "#preference [[editor]] The user prefers Neovim over VS Code."
+    },
+    {
+      "id": "test-vitest",
+      "kind": "long_term",
+      "date": "2026-05-08",
+      "text": "#preference [[testing]] Tests run with vitest, never jest."
+    },
+    {
+      "id": "runtime-bun",
+      "kind": "long_term",
+      "date": "2026-05-15",
+      "text": "#preference [[runtime]] The Bun version is pinned in .tool-versions."
+    },
+    {
+      "id": "secret-vault",
+      "kind": "long_term",
+      "date": "2026-05-21",
+      "text": "#constraint [[secrets]] Secrets live in the vault; never in .env files that get committed."
+    },
+    {
+      "id": "infra-k8s",
+      "kind": "long_term",
+      "date": "2026-05-26",
+      "text": "#decision [[infra]] The cluster runs on Kubernetes."
+    },
+    {
+      "id": "daily-0601-orders",
+      "kind": "daily",
+      "date": "2026-06-01",
+      "text": "2026-06-01: Investigated slow queries on the orders table."
+    },
+    {
+      "id": "daily-0602-eviction",
+      "kind": "daily",
+      "date": "2026-06-02",
+      "text": "2026-06-02: Redis eviction policy caused a cache stampede; switched to allkeys-lru."
+    },
+    {
+      "id": "daily-0607-deploy",
+      "kind": "daily",
+      "date": "2026-06-07",
+      "text": "2026-06-07: Deploy of the auth rotation went out on schedule."
+    },
+    {
+      "id": "daily-0612-pnpm",
+      "kind": "daily",
+      "date": "2026-06-12",
+      "text": "2026-06-12: Upgraded the pnpm lockfile to v9."
+    },
+    {
+      "id": "daily-0620-pool",
+      "kind": "daily",
+      "date": "2026-06-20",
+      "text": "2026-06-20: PostgreSQL connection pool exhausted during the nightly job."
+    },
+    {
+      "id": "daily-0701-neovim",
+      "kind": "daily",
+      "date": "2026-07-01",
+      "text": "2026-07-01: The user asked about Neovim key bindings."
+    },
+    {
+      "id": "doc-author",
+      "kind": "long_term",
+      "date": "2026-05-25",
+      "text": "#fact [[docs]] The author of the module is the platform team."
+    }
+  ],
+  "queries": [
+    {
+      "id": "exact-postgres",
+      "type": "exact",
+      "query": "postgres",
+      "expected": ["db-postgres", "db-migration", "daily-0620-pool"]
+    },
+    {
+      "id": "exact-pnpm",
+      "type": "exact",
+      "query": "pnpm",
+      "expected": ["pkg-pnpm", "pkg-no-npm", "ci-github", "daily-0612-pnpm"]
+    },
+    {
+      "id": "exact-redis",
+      "type": "exact",
+      "query": "redis",
+      "expected": ["cache-redis", "daily-0602-eviction"]
+    },
+    {
+      "id": "exact-jwt",
+      "type": "exact",
+      "query": "jwt",
+      "expected": ["auth-jwt"]
+    },
+    {
+      "id": "exact-neovim",
+      "type": "exact",
+      "query": "neovim",
+      "expected": ["editor-neovim", "daily-0701-neovim"]
+    },
+    {
+      "id": "exact-eviction",
+      "type": "exact",
+      "query": "eviction",
+      "expected": ["daily-0602-eviction"]
+    },
+    {
+      "id": "exact-vault",
+      "type": "exact",
+      "query": "vault",
+      "expected": ["secret-vault"]
+    },
+    {
+      "id": "exact-stampede",
+      "type": "exact",
+      "query": "stampede",
+      "expected": ["daily-0602-eviction"]
+    },
+    {
+      "id": "tag-decision",
+      "type": "tag",
+      "query": "decision",
+      "expected": [
+        "db-postgres",
+        "auth-jwt",
+        "cache-redis",
+        "ci-github",
+        "infra-k8s"
+      ]
+    },
+    {
+      "id": "tag-preference",
+      "type": "tag",
+      "query": "preference",
+      "expected": ["pkg-pnpm", "editor-neovim", "test-vitest", "runtime-bun"]
+    },
+    {
+      "id": "tag-constraint",
+      "type": "tag",
+      "query": "constraint",
+      "expected": ["pkg-no-npm", "secret-vault"]
+    },
+    {
+      "id": "tag-fact",
+      "type": "tag",
+      "query": "fact",
+      "expected": ["db-migration", "deploy-fridays", "doc-author"]
+    },
+    {
+      "id": "para-pg",
+      "type": "paraphrased",
+      "query": "pg",
+      "expected": ["db-postgres", "db-migration", "daily-0620-pool"]
+    },
+    {
+      "id": "para-k8s",
+      "type": "paraphrased",
+      "query": "k8s",
+      "expected": ["infra-k8s"]
+    },
+    {
+      "id": "para-ci",
+      "type": "paraphrased",
+      "query": "ci",
+      "expected": ["ci-github"]
+    },
+    {
+      "id": "para-db",
+      "type": "paraphrased",
+      "query": "db",
+      "expected": ["db-postgres", "db-migration"]
+    },
+    {
+      "id": "date-0602",
+      "type": "date",
+      "query": "2026-06-02",
+      "expected": ["daily-0602-eviction"]
+    },
+    {
+      "id": "date-0620",
+      "type": "date",
+      "query": "2026-06-20",
+      "expected": ["daily-0620-pool"]
+    },
+    {
+      "id": "date-0701",
+      "type": "date",
+      "query": "2026-07-01",
+      "expected": ["daily-0701-neovim"]
+    },
+    {
+      "id": "cross-deploy",
+      "type": "cross-day",
+      "query": "deploy",
+      "expected": ["deploy-fridays", "db-migration", "daily-0607-deploy"]
+    },
+    {
+      "id": "cross-cache",
+      "type": "cross-day",
+      "query": "cache",
+      "expected": ["cache-redis", "daily-0602-eviction"]
+    },
+    {
+      "id": "cross-upgrade",
+      "type": "cross-day",
+      "query": "upgrade",
+      "expected": ["daily-0612-pnpm"]
+    },
+    {
+      "id": "cross-orders",
+      "type": "cross-day",
+      "query": "orders",
+      "expected": ["daily-0601-orders"]
+    },
+    {
+      "id": "topic-package-manager",
+      "type": "topical",
+      "query": "package-manager",
+      "expected": ["pkg-pnpm", "pkg-no-npm"]
+    },
+    {
+      "id": "topic-database",
+      "type": "topical",
+      "query": "database",
+      "expected": ["db-postgres", "db-migration"]
+    },
+    {
+      "id": "topic-testing",
+      "type": "topical",
+      "query": "testing",
+      "expected": ["test-vitest"]
+    },
+    {
+      "id": "topic-infra",
+      "type": "topical",
+      "query": "infra",
+      "expected": ["infra-k8s"]
+    },
+    {
+      "id": "topic-secrets",
+      "type": "topical",
+      "query": "secrets",
+      "expected": ["secret-vault"]
+    },
+    {
+      "id": "hard-auth",
+      "type": "hard",
+      "query": "auth",
+      "expected": ["auth-jwt"]
+    },
+    {
+      "id": "hard-phrase",
+      "type": "hard",
+      "query": "runs on deploy",
+      "expected": ["db-migration"]
+    },
+    {
+      "id": "hard-author",
+      "type": "hard",
+      "query": "author",
+      "expected": ["doc-author"]
+    },
+    {
+      "id": "hard-nightly",
+      "type": "hard",
+      "query": "nightly job",
+      "expected": ["daily-0620-pool"]
+    },
+    {
+      "id": "negated-postgres",
+      "type": "negated",
+      "query": "postgres -migration",
+      "expected": ["db-postgres", "daily-0620-pool"]
+    }
+  ]
+}

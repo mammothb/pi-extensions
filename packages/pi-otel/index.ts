@@ -212,7 +212,20 @@ export default function piOtelExtension(pi: ExtensionAPI): void {
         summaryLength: resolvedConfig.summaryLength,
       });
       tracker.beginInteraction();
-      tracker.recordPrompt(event.prompt);
+      // A run can start from a user prompt or from a custom message
+      // (pi 1.8 made the event a union). Anything that is not explicitly a
+      // custom run is a user run — that also keeps the pre-1.8 event shape
+      // (a bare `prompt`) working.
+      tracker.recordPrompt(
+        event.messageType === "custom"
+          ? typeof event.message.content === "string"
+            ? event.message.content
+            : event.message.content
+                .filter((part) => part.type === "text")
+                .map((part) => part.text)
+                .join("\n")
+          : event.prompt,
+      );
     },
   );
 

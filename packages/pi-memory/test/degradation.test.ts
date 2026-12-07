@@ -113,7 +113,7 @@ const makeEvent = (
 });
 
 describe("degradation without a summary provider", () => {
-  it("cancels an explicit /mm-compact and explains why", () => {
+  it("cancels an explicit /mm-compact and explains why", async () => {
     writeFileSync(
       CONFIG_PATH,
       JSON.stringify({ debug: false, overrideDefaultCompaction: false }),
@@ -122,7 +122,7 @@ describe("degradation without a summary provider", () => {
     const hook = createBeforeCompactHook();
     hook.register(pi);
 
-    const result = invokeBefore(makeEvent("__mm_compact__"));
+    const result = await invokeBefore(makeEvent("__mm_compact__"));
 
     expect(result).toEqual({ cancel: true });
     // The hook does not notify on this path — the /mm-compact command
@@ -131,7 +131,7 @@ describe("degradation without a summary provider", () => {
     expect(hook.getLastFailure()).toMatch(/mm not found/i);
   });
 
-  it("falls back to pi core compaction on the automatic path", () => {
+  it("falls back to pi core compaction on the automatic path", async () => {
     writeFileSync(
       CONFIG_PATH,
       JSON.stringify({ debug: false, overrideDefaultCompaction: true }),
@@ -140,7 +140,7 @@ describe("degradation without a summary provider", () => {
     const hook = createBeforeCompactHook();
     hook.register(pi);
 
-    const result = invokeBefore(
+    const result = await invokeBefore(
       makeEvent(undefined, { reason: "overflow", willRetry: true }),
     );
 
@@ -151,7 +151,7 @@ describe("degradation without a summary provider", () => {
     expect(hook.getLastFailure()).toMatch(/mm not found/i);
   });
 
-  it("falls back to pi core on a threshold compaction too", () => {
+  it("falls back to pi core on a threshold compaction too", async () => {
     writeFileSync(
       CONFIG_PATH,
       JSON.stringify({ debug: false, overrideDefaultCompaction: true }),
@@ -162,7 +162,7 @@ describe("degradation without a summary provider", () => {
 
     // A threshold compaction is not retried, so it must still fall back to
     // pi core — otherwise a missing binary blocks every automatic compaction.
-    const result = invokeBefore(
+    const result = await invokeBefore(
       makeEvent(undefined, { reason: "threshold", willRetry: false }),
     );
 
@@ -172,7 +172,7 @@ describe("degradation without a summary provider", () => {
     expect(hook.getLastFailure()).toMatch(/mm not found/i);
   });
 
-  it("clears the recorded failure when a later attempt succeeds", () => {
+  it("clears the recorded failure when a later attempt succeeds", async () => {
     // A stubbed provider: the first attempt behaves like a missing binary,
     // the second one succeeds. No installed `mm` required, so the assertions
     // always run — in CI as well.
@@ -203,13 +203,13 @@ describe("degradation without a summary provider", () => {
     hook.register(pi);
 
     // First attempt: provider unavailable → failure recorded, attempt cancelled.
-    const first = invokeBefore(makeEvent("__mm_compact__"));
+    const first = await invokeBefore(makeEvent("__mm_compact__"));
     expect(first).toEqual({ cancel: true });
     expect(hook.getLastFailure()).toMatch(/stubbed failure/i);
 
     // Second attempt: provider works → the stale failure is cleared and the
     // compaction goes through.
-    const second = invokeBefore(makeEvent("__mm_compact__"));
+    const second = await invokeBefore(makeEvent("__mm_compact__"));
     expect(hook.getLastFailure()).toBeNull();
     expect(second).toBeDefined();
     expect(second.compaction).toBeDefined();

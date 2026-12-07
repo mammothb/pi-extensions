@@ -38,6 +38,15 @@ export interface SummaryProvider {
   compile(input: SummaryInput): SummaryResponse;
 }
 
+/** Options for the provider. */
+export interface SummaryProviderOptions extends Partial<MmBinaryLookup> {
+  /**
+   * How long the provider may block, in milliseconds. The shutdown path
+   * passes a small budget so a quit is never held open for long.
+   */
+  timeoutMs?: number;
+}
+
 /** Provider backed by the `mm` binary (`mm pi` over stdin/stdout). */
 export class RustSummaryProvider implements SummaryProvider {
   readonly name = "rust-mm-cli";
@@ -45,8 +54,10 @@ export class RustSummaryProvider implements SummaryProvider {
   readonly unavailableReason?: string;
 
   private readonly binaryPath: string | null;
+  private readonly timeoutMs: number;
 
-  constructor(options?: Partial<MmBinaryLookup>) {
+  constructor(options?: SummaryProviderOptions) {
+    this.timeoutMs = options?.timeoutMs ?? 60_000;
     this.binaryPath = resolveMmBinary({
       env: options?.env ?? process.env,
       platform: options?.platform ?? process.platform,
@@ -75,7 +86,7 @@ export class RustSummaryProvider implements SummaryProvider {
         input: JSON.stringify(request),
         encoding: "utf-8",
         maxBuffer: 50 * 1024 * 1024, // 50 MB — large sessions
-        timeout: 60_000,
+        timeout: this.timeoutMs,
       });
     } catch (err: unknown) {
       const code = (err as NodeJS.ErrnoException)?.code;
@@ -111,7 +122,7 @@ export class UnavailableSummaryProvider implements SummaryProvider {
  * `available` before using it, or catch {@link MmBinaryNotFoundError}.
  */
 export const createSummaryProvider = (
-  options?: Partial<MmBinaryLookup>,
+  options?: SummaryProviderOptions,
 ): SummaryProvider => {
   const provider = new RustSummaryProvider(options);
   if (!provider.available) {

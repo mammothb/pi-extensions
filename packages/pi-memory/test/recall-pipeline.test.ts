@@ -49,21 +49,21 @@ describe("runRecallPipeline", () => {
     rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("includes scope prefix for scope:all", () => {
+  it("includes scope prefix for all branches", () => {
     const result = runRecallPipeline({
       sessionFile,
       query: "hello",
-      scope: "all",
+      branches: "all",
       page: 1,
     });
     expect(result.text).toContain("Scope: all");
   });
 
-  it("omits scope prefix for default (lineage) scope", () => {
+  it("omits scope prefix for the default (lineage) branch scope", () => {
     const result = runRecallPipeline({
       sessionFile,
       query: undefined,
-      scope: "lineage",
+      branches: "lineage",
       page: 1,
     });
     expect(result.text).not.toContain("Scope: all");
@@ -72,7 +72,7 @@ describe("runRecallPipeline", () => {
   it("handles expand mode without query", () => {
     const result = runRecallPipeline({
       sessionFile,
-      scope: "all",
+      branches: "all",
       expand: [999],
     });
     expect(result.text).toContain("Cannot expand indices");
@@ -82,7 +82,7 @@ describe("runRecallPipeline", () => {
     const result = runRecallPipeline({
       sessionFile,
       query: "hello",
-      scope: "all",
+      branches: "all",
       expand: [999],
     });
     // search mode runs, not expand — query takes priority

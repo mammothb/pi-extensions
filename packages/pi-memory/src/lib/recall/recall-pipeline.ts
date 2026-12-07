@@ -1,6 +1,6 @@
 import { formatRecallOutput } from "./format-recall";
 import { loadAllMessages } from "./load-messages";
-import type { RecallScope } from "./recall-scope";
+import type { BranchScope } from "./recall-scope";
 import { searchEntries } from "./search-entries";
 
 const DEFAULT_RECENT = 25;
@@ -9,7 +9,8 @@ const PAGE_SIZE = 5;
 export interface RecallPipelineInput {
   sessionFile: string;
   query?: string;
-  scope: RecallScope;
+  /** Which branches of the session to reach. */
+  branches: BranchScope;
   lineageEntryIds?: Set<string>;
   page?: number;
   /** Indices to expand to full untruncated content (tool mode only). */
@@ -33,7 +34,7 @@ function handleExpandMode(
   expand: number[],
   sessionFile: string,
   lineageEntryIds: Set<string> | undefined,
-  scope: string | undefined,
+  branches: BranchScope,
   scopePrefix: string,
 ): RecallPipelineOutput {
   const { rendered: fullMsgs } = loadAllMessages(
@@ -44,7 +45,8 @@ function handleExpandMode(
   const byIndex = new Map(fullMsgs.map((m) => [m.index, m]));
   const invalid = invalidExpandIndices(expand, new Set(byIndex.keys()));
   if (invalid.length > 0) {
-    const scopeLabel = scope === "all" ? "session history" : "active lineage";
+    const scopeLabel =
+      branches === "all" ? "session history" : "active lineage";
     return {
       text: `Cannot expand indices outside ${scopeLabel}: ${invalid.join(", ")}`,
     };
@@ -58,7 +60,7 @@ function handleExpandMode(
 function handleSearchMode(
   query: string | undefined,
   page: number,
-  scope: string | undefined,
+  branches: BranchScope,
   sessionFile: string,
   lineageEntryIds: Set<string> | undefined,
   continuationPrompt: string | undefined,
@@ -77,7 +79,7 @@ function handleSearchMode(
     const start = (page - 1) * PAGE_SIZE;
     const pageResults = allResults.slice(start, start + PAGE_SIZE);
     const totalPages = Math.ceil(allResults.length / PAGE_SIZE);
-    const scopeSuffix = scope === "all" ? " (scope: all)" : "";
+    const scopeSuffix = branches === "all" ? " (all branches)" : "";
     const header =
       totalPages > 1
         ? `Page ${page}/${totalPages} (${allResults.length} total matches${scopeSuffix})`
@@ -101,20 +103,20 @@ export function runRecallPipeline(
   const {
     sessionFile,
     query,
-    scope,
+    branches,
     lineageEntryIds,
     page = 1,
     expand,
     continuationPrompt,
   } = input;
-  const scopePrefix = scope === "all" ? "Scope: all\n\n" : "";
+  const scopePrefix = branches === "all" ? "Scope: all branches\n\n" : "";
 
   if (expand && expand.length > 0 && !query) {
     return handleExpandMode(
       expand,
       sessionFile,
       lineageEntryIds,
-      scope,
+      branches,
       scopePrefix,
     );
   }
@@ -122,7 +124,7 @@ export function runRecallPipeline(
   return handleSearchMode(
     query,
     page,
-    scope,
+    branches,
     sessionFile,
     lineageEntryIds,
     continuationPrompt,

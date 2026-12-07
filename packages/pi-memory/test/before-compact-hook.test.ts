@@ -126,20 +126,20 @@ describe("registerBeforeCompactHook: cancel paths", () => {
     }
   });
 
-  it("/mm-compact with too few live messages cancels and notifies warning", () => {
+  it("/mm-compact with too few live messages cancels and notifies warning", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore, notifyCalls } = createMockPi();
     registerBeforeCompactHook(pi);
 
     const entries = [msg("m1", "user"), msg("m2", "assistant")];
-    const result = invokeBefore(makeEvent(entries, "__mm_compact__"));
+    const result = await invokeBefore(makeEvent(entries, "__mm_compact__"));
     expect(result).toEqual({ cancel: true });
     expect(notifyCalls).toHaveLength(1);
     expect(notifyCalls[0]!.level).toBe("warning");
     expect(notifyCalls[0]!.msg).toContain("Too few messages");
   });
 
-  it("/mm-compact with no user message compacts all instead of cancelling", () => {
+  it("/mm-compact with no user message compacts all instead of cancelling", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore } = createMockPi();
     registerBeforeCompactHook(pi);
@@ -149,42 +149,42 @@ describe("registerBeforeCompactHook: cancel paths", () => {
       msg("m2", "assistant"),
       msg("m3", "assistant"),
     ];
-    const result = invokeBefore(makeEvent(entries, "__mm_compact__"));
+    const result = await invokeBefore(makeEvent(entries, "__mm_compact__"));
     expect(result.cancel).toBeUndefined();
     expect(result.compaction).toBeDefined();
     expect(result.compaction.firstKeptEntryId).toBe("");
   });
 
-  it("/compact with override=true cancels and notifies", () => {
+  it("/compact with override=true cancels and notifies", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: true });
     const { pi, invokeBefore, notifyCalls } = createMockPi();
     registerBeforeCompactHook(pi);
 
     const entries = [msg("m1", "user"), msg("m2", "assistant")];
-    const result = invokeBefore(makeEvent(entries));
+    const result = await invokeBefore(makeEvent(entries));
     expect(result).toEqual({ cancel: true });
     expect(notifyCalls).toHaveLength(1);
     expect(notifyCalls[0]!.level).toBe("warning");
   });
 
-  it("/compact with override=false short-circuits", () => {
+  it("/compact with override=false short-circuits", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore, notifyCalls } = createMockPi();
     registerBeforeCompactHook(pi);
 
     const entries = [msg("m1", "user"), msg("m2", "assistant")];
-    const result = invokeBefore(makeEvent(entries));
+    const result = await invokeBefore(makeEvent(entries));
     expect(result).toBeUndefined();
     expect(notifyCalls).toHaveLength(0);
   });
 
-  it("overflow retry ownCut failure falls back to Pi core", () => {
+  it("overflow retry ownCut failure falls back to Pi core", async () => {
     setConfig({ debug: true, overrideDefaultCompaction: true });
     const { pi, invokeBefore, notifyCalls } = createMockPi();
     registerBeforeCompactHook(pi);
 
     const entries = [msg("m1", "user"), msg("m2", "assistant")];
-    const result = invokeBefore(
+    const result = await invokeBefore(
       makeEvent(entries, undefined, {
         reason: "overflow",
         willRetry: true,
@@ -204,7 +204,7 @@ describe("registerBeforeCompactHook: cancel paths", () => {
     });
   });
 
-  it("debug:true writes metrics-only snapshot on cancel with no content leakage", () => {
+  it("debug:true writes metrics-only snapshot on cancel with no content leakage", async () => {
     setConfig({ debug: true, overrideDefaultCompaction: false });
     const { pi, invokeBefore } = createMockPi();
     registerBeforeCompactHook(pi);
@@ -213,7 +213,7 @@ describe("registerBeforeCompactHook: cancel paths", () => {
       msg("m1", "user", "SECRET_TOKEN_abc123"),
       msg("m2", "assistant", "sensitive response"),
     ];
-    const result = invokeBefore(makeEvent(entries, "__mm_compact__"));
+    const result = await invokeBefore(makeEvent(entries, "__mm_compact__"));
     expect(result).toEqual({ cancel: true });
 
     expect(existsSync(DEBUG_PATH)).toBe(true);
@@ -227,12 +227,12 @@ describe("registerBeforeCompactHook: cancel paths", () => {
     expect(serialized).not.toContain("sensitive response");
   });
 
-  it("debug:false does NOT write snapshot", () => {
+  it("debug:false does NOT write snapshot", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore } = createMockPi();
     registerBeforeCompactHook(pi);
     const entries = [msg("m1", "user"), msg("m2", "assistant")];
-    const result = invokeBefore(makeEvent(entries, "__mm_compact__"));
+    const result = await invokeBefore(makeEvent(entries, "__mm_compact__"));
     expect(result).toEqual({ cancel: true });
     expect(existsSync(DEBUG_PATH)).toBe(false);
   });
@@ -253,7 +253,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
     }
   });
 
-  it("single-user + autonomous tail → returns compaction with empty firstKeptEntryId", () => {
+  it("single-user + autonomous tail → returns compaction with empty firstKeptEntryId", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore, notifyCalls } = createMockPi();
     registerBeforeCompactHook(pi);
@@ -264,13 +264,13 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("m3", "toolResult", "result"),
       msg("m4", "assistant", "done"),
     ];
-    const result = invokeBefore(makeEvent(entries, "__mm_compact__"));
+    const result = await invokeBefore(makeEvent(entries, "__mm_compact__"));
     expect(result.compaction).toBeDefined();
     expect(result.compaction.firstKeptEntryId).toBe("");
     expect(notifyCalls).toHaveLength(0);
   });
 
-  it("manual /mm-compact marker still compacts and records reason metadata", () => {
+  it("manual /mm-compact marker still compacts and records reason metadata", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore } = createMockPi();
     registerBeforeCompactHook(pi);
@@ -281,7 +281,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("m3", "user"),
       msg("m4", "assistant"),
     ];
-    const result = invokeBefore(
+    const result = await invokeBefore(
       makeEvent(entries, "__mm_compact__", {
         reason: "manual",
         willRetry: false,
@@ -300,7 +300,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
     });
   });
 
-  it("threshold override still compacts and records reason metadata", () => {
+  it("threshold override still compacts and records reason metadata", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: true });
     const { pi, invokeBefore } = createMockPi();
     registerBeforeCompactHook(pi);
@@ -311,7 +311,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("m3", "user"),
       msg("m4", "assistant"),
     ];
-    const result = invokeBefore(
+    const result = await invokeBefore(
       makeEvent(entries, undefined, {
         reason: "threshold",
         willRetry: false,
@@ -370,7 +370,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("m7", "user"),
       msg("m8", "assistant"),
     ];
-    const result = invokeBefore(makeEvent(entries, "keep:3 continue"));
+    const result = await invokeBefore(makeEvent(entries, "keep:3 continue"));
     await invokeCompact({
       type: "session_compact",
       fromExtension: true,
@@ -400,7 +400,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("m5", "user"),
       msg("m6", "assistant"),
     ];
-    const result = invokeBefore(makeEvent(entries, "continue keep:2"));
+    const result = await invokeBefore(makeEvent(entries, "continue keep:2"));
     await invokeCompact({
       type: "session_compact",
       fromExtension: true,
@@ -479,7 +479,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
     ).toContain("tail kept 0/1 user turns; compact-all fallback");
   });
 
-  it("/mm-compact keep instruction changes firstKeptEntryId and stats", () => {
+  it("/mm-compact keep instruction changes firstKeptEntryId and stats", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore } = createMockPi();
     registerBeforeCompactHook(pi);
@@ -492,7 +492,9 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("a3", "assistant", "reply three"),
     ];
 
-    const result = invokeBefore(makeEvent(entries, "__mm_compact__ keep:2"));
+    const result = await invokeBefore(
+      makeEvent(entries, "__mm_compact__ keep:2"),
+    );
 
     expect(result.compaction.firstKeptEntryId).toBe("u2");
     expect(result.compaction.details.sourceMessageCount).toBe(2);
@@ -517,7 +519,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("a3", "assistant", "reply three"),
     ];
 
-    const result = invokeBefore(
+    const result = await invokeBefore(
       makeEvent(entries, "__mm_compact__ keep:2 continue"),
     );
     await invokeCompact({
@@ -536,7 +538,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
     expect(userMessages).toEqual([]);
   });
 
-  it("huge keep instruction compacts all safely", () => {
+  it("huge keep instruction compacts all safely", async () => {
     setConfig({ debug: false, overrideDefaultCompaction: false });
     const { pi, invokeBefore } = createMockPi();
     registerBeforeCompactHook(pi);
@@ -547,7 +549,7 @@ describe("registerBeforeCompactHook: compact-all path", () => {
       msg("a2", "assistant", "reply two"),
     ];
 
-    const result = invokeBefore(
+    const result = await invokeBefore(
       makeEvent(entries, "__mm_compact__ keep:999999999999999999999"),
     );
 
