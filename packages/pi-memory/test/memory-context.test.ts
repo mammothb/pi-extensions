@@ -226,7 +226,6 @@ describe("context builder", () => {
       entries,
       { maxChars: 5, maxLines: 10, truncate: "start" },
       (e) => e.text,
-      false,
     );
     expect(selected).toEqual([]);
   });

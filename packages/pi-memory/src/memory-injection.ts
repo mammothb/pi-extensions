@@ -1,3 +1,4 @@
+import { relative } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { loadSettings, type MmCompactSettings } from "./lib/compact/settings";
 import {
@@ -9,6 +10,7 @@ import { todayStr, yesterdayStr } from "./lib/memory/entries";
 import {
   diffFingerprints,
   fingerprintStore,
+  hashFingerprint,
   isEmptyChange,
   type StoreChanges,
   type StoreFingerprint,
@@ -72,26 +74,48 @@ export const refreshMemorySnapshot = async (): Promise<string> => {
   const settings = loadSettings();
   const paths = storePaths(resolveMemoryDir({ settings }));
   const store = new MemoryStore(paths);
-  state.block = buildContext(
+  // The baseline is taken **before** the content is read: a write that
+  // lands between the two then stays visible to the next change detection
+  // instead of being swallowed by the snapshot.
+  const fingerprint = await fingerprintStore(paths);
+  const block = buildContext(
     await buildSource(store, settings),
     budgetsFrom(settings),
   );
-  state.fingerprint = await fingerprintStore(paths);
-  return state.block;
+  state.block = block;
+  state.fingerprint = fingerprint;
+  return block;
 };
 
 /**
  * Absorb a write this session made.
  *
- * The fingerprint is recomputed so the change is not mistaken for an
- * external one at the next turn. The rendered block is deliberately **not**
- * refreshed: the write is already in the model's tool-call history, and
- * re-rendering would break the prompt-cache prefix.
+ * The fingerprint is updated so the change is not mistaken for an external
+ * one at the next turn. The rendered block is deliberately **not** refreshed:
+ * the write is already in the model's tool-call history, and re-rendering
+ * would break the prompt-cache prefix.
+ *
+ * Only the files this session wrote are acknowledged. Another session's
+ * change must stay visible for the next notice — otherwise it would be
+ * absorbed here and never reported.
  */
-export const noteMemoryWrite = async (): Promise<void> => {
+export const noteMemoryWrite = async (written?: string[]): Promise<void> => {
   const settings = loadSettings();
   const paths = storePaths(resolveMemoryDir({ settings }));
-  state.fingerprint = await fingerprintStore(paths);
+  const current = await fingerprintStore(paths);
+  if (!written || written.length === 0) {
+    state.fingerprint = current;
+    return;
+  }
+  const mine = new Set(written.map((path) => relative(paths.root, path)));
+  const files = new Map(current.files);
+  for (const [path, file] of state.fingerprint?.files ?? []) {
+    // Keep the old baseline for the files this session did not touch.
+    if (!mine.has(path) && !files.has(path)) {
+      files.set(path, file);
+    }
+  }
+  state.fingerprint = { files, hash: hashFingerprint(files) };
 };
 
 /** The block currently injected. */
@@ -136,6 +160,10 @@ export const detectExternalChange = async (): Promise<string | null> => {
  */
 export const registerMemoryInjection = (pi: ExtensionAPI) => {
   pi.on("session_start", async () => {
+    // A new session starts from a clean slate: if the refresh fails, the
+    // previous session's block must not be injected here.
+    state.block = "";
+    state.fingerprint = null;
     try {
       await refreshMemorySnapshot();
     } catch {
@@ -158,7 +186,7 @@ export const registerMemoryInjection = (pi: ExtensionAPI) => {
       return;
     }
 
-    if (settings.inject === "refresh") {
+    if (settings.inject === "refresh" || settings.inject === "snapshot") {
       try {
         await refreshMemorySnapshot();
       } catch {

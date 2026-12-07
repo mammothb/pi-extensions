@@ -124,7 +124,10 @@ export function formatSearchResult(
   const head = `[${doc.docId}] ${doc.kind} ${doc.date}`;
   const tags = doc.tags.length > 0 ? ` #${doc.tags.join(" #")}` : "";
   const links = doc.links.length > 0 ? ` [[${doc.links.join("]] [[")}]]` : "";
-  return `${head}${tags}${links}\n${snippet ?? doc.text}`;
+  // The body is capped per hit: the pagination counts the hits it returns,
+  // so a hit must not be able to push the others out of the output.
+  const body = snippet ?? preview(doc.text, { maxChars: 240 });
+  return `${head}${tags}${links}\n${body}`;
 }
 
 /** The search results, model-facing. */
@@ -151,7 +154,10 @@ export function formatSearchResults(
       return `${line}\n  fused=${result.score.toFixed(4)}\n${trace}`;
     })
     .join("\n\n");
-  return preview(body);
+  // No shared character cap here: the hits are already capped one by one,
+  // and the pagination counts the hits it returns — a shared cap would drop
+  // the last ones while the count still claimed them.
+  return body;
 }
 
 /** One entry fetched by docid, model-facing. */

@@ -402,17 +402,18 @@ export const countMatches = (hay: string, terms: string[]): number => {
 export const looksLikeRegex = (query: string): boolean =>
   /[|*+?{}()[\]\\^$.]/.test(query);
 
-/** Build a regex for snippet highlighting — matches first available term. */
+/**
+ * Build a regex for snippet highlighting — matches first available term.
+ *
+ * The alternatives come from `safeRegex`, so a pattern that would blow up
+ * is a plain literal here too: the snippet must never be the place where an
+ * unsafe pattern runs.
+ */
 export const snippetRegex = (terms: string[]): RegExp => {
-  const alts = terms.map((t) => {
-    try {
-      // Validate that it's a valid regex
-      new RegExp(t, "i");
-      return t;
-    } catch {
-      return escapeRegex(t);
-    }
-  });
+  const alts = terms.map((t) => safeRegex(t).source);
+  if (alts.length === 0) {
+    return /(?!)/;
+  }
   return new RegExp(alts.join("|"), "i");
 };
 

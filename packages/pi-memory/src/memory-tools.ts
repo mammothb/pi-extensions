@@ -138,7 +138,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
           );
         }
         const result = await store.appendDaily(content, options);
-        await noteMemoryWrite();
+        await noteMemoryWrite([result.path]);
         return textResult(formatStoredEntry(result, content));
       }
 
@@ -172,7 +172,15 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
         params.mode === "overwrite"
           ? await store.overwriteLatest(content, options)
           : await store.writeEntry(content, options);
-      await noteMemoryWrite();
+      if (options.supersedes) {
+        // A superseding write changes what the prompt should say — the
+        // replaced entry has to leave the injected block. The snapshot is
+        // refreshed (the prompt-cache prefix moves) because the tool tells
+        // the model that the entry left the prompt.
+        await refreshMemorySnapshot();
+      } else {
+        await noteMemoryWrite([result.path]);
+      }
       const suffix = options.supersedes
         ? `\n\nSuperseded ${options.supersedes}. It stays on disk, out of the prompt and out of the search results.`
         : "";
@@ -538,7 +546,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
           content: addScratchpadItem(current, text, stamp),
           result: null,
         }));
-        await noteMemoryWrite();
+        await noteMemoryWrite([store.paths.scratchpadFile]);
         const items = parseScratchpad(content);
         return textResult(
           `Added to the scratchpad.\n\n${formatScratchpadItems(items)}`,
@@ -556,7 +564,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
           const updated = setScratchpadDone(current, text, done);
           return { content: updated.content, result: updated.item };
         });
-        await noteMemoryWrite();
+        await noteMemoryWrite([store.paths.scratchpadFile]);
         if (!result) {
           return errorResult(
             `No ${done ? "open" : "completed"} scratchpad item matches "${text}".`,
@@ -573,7 +581,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
         const cleared = clearScratchpadDone(current);
         return { content: cleared.content, result: cleared.removed };
       });
-      await noteMemoryWrite();
+      await noteMemoryWrite([store.paths.scratchpadFile]);
       const items = parseScratchpad(content);
       return textResult(
         `Cleared ${result} completed scratchpad item${result === 1 ? "" : "s"}.\n\n${formatScratchpadItems(items)}`,

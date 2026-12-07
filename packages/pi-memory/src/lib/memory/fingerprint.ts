@@ -70,7 +70,14 @@ export async function fingerprintStore(
     }
   }
 
-  const hash = createHash("sha256")
+  const hash = hashFingerprint(files);
+
+  return { files, hash };
+}
+
+/** The hash over (path, mtime, size) — cheap to compare. */
+export function hashFingerprint(files: Map<string, StoreFileState>): string {
+  return createHash("sha256")
     .update(
       [...files.values()]
         .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
@@ -79,8 +86,6 @@ export async function fingerprintStore(
     )
     .digest("hex")
     .slice(0, 16);
-
-  return { files, hash };
 }
 
 /** Compare two fingerprints. */

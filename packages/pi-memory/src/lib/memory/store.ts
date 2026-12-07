@@ -6,7 +6,6 @@ import {
   rename,
   rm,
   stat,
-  unlink,
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -17,7 +16,9 @@ import {
   formatStamp,
   isValidDateStr,
   normalizeBody,
+  normalizeText,
   parseCuration,
+  parseStamp,
   sessionToken,
   splitBlocks,
 } from "./entries";
@@ -146,9 +147,12 @@ export class MemoryStore {
    * Replace the most recent long-term entry with `content`.
    *
    * The store keeps one file per entry, so "overwrite" means the newest one:
-   * it is removed and a fresh entry takes its place. When the store is empty
-   * this behaves like `writeEntry`. The removal and the write happen under one
-   * queue slot, so no writer can slip in between them.
+   * a fresh entry takes its place and the old one is removed. When the store
+   * is empty this behaves like `writeEntry`.
+   *
+   * The replacement is written **first**: if the write fails (a full disk,
+   * for instance) the previous entry is still there. The removal and the
+   * write happen under one queue slot, so no writer can slip in between them.
    */
   async overwriteLatest(
     content: string,
@@ -156,10 +160,11 @@ export class MemoryStore {
   ): Promise<WriteResult> {
     return withFileMutationQueue(this.paths.entriesDir, async () => {
       const latest = await this.latestEntryId();
+      const result = await this.writeEntryLocked(content, options);
       if (latest) {
         await rm(join(this.paths.entriesDir, `${latest}.md`), { force: true });
       }
-      return this.writeEntryLocked(content, options);
+      return result;
     });
   }
 
@@ -181,6 +186,13 @@ export class MemoryStore {
       path = join(this.paths.entriesDir, `${id}.md`);
     }
 
+    // The predecessor is resolved *before* the successor is written: with
+    // the same content both share a docId, and afterwards the lookup would
+    // find the successor and mark it superseded instead.
+    const predecessor = options.supersedes
+      ? await this.findByDocId(options.supersedes)
+      : null;
+
     const stamp = formatStamp(now, token);
     const marker = options.supersedes
       ? supersedesMarker(options.supersedes)
@@ -190,11 +202,11 @@ export class MemoryStore {
     await writeFileAtomic(path, file);
 
     const docId = entryDocId(body);
-    if (options.supersedes) {
+    if (predecessor) {
       // Two-sided: the new entry points back, the old one points forward.
       // Without the second half the lineage is one-sided and the old entry
       // would still be injected as if it were current.
-      await this.markSuperseded(options.supersedes, docId);
+      await this.markEntrySuperseded(predecessor);
     }
 
     return {
@@ -257,10 +269,20 @@ export class MemoryStore {
     if (raw === null) {
       return null;
     }
-    const block = splitBlocks(raw)[0];
-    if (!block) {
-      return null;
-    }
+    // A curated entry is an opening header line plus a body. The body may
+    // contain a line that looks like a stamp ("Investigation:\\n<!-- ... -->"),
+    // so only the first line is the header — the rest is the body.
+    const normalized = normalizeText(raw);
+    const newline = normalized.indexOf("\n");
+    const headerLine =
+      newline === -1 ? normalized : normalized.slice(0, newline);
+    const body = newline === -1 ? "" : normalized.slice(newline + 1);
+    const block: Block = {
+      stamp: parseStamp(headerLine),
+      text: body.trim(),
+      startLine: 1,
+      endLine: normalized.split("\n").length,
+    };
     return entryFromBlock(block, {
       kind: "long_term",
       date: id.slice(0, 10),
@@ -341,6 +363,11 @@ export class MemoryStore {
     if (!entry) {
       return false;
     }
+    return this.markEntrySuperseded(entry);
+  }
+
+  /** Move a curated entry aside, under its own file's queue. */
+  private async markEntrySuperseded(entry: Entry): Promise<boolean> {
     if (entry.kind !== "long_term") {
       return false;
     }
@@ -472,34 +499,46 @@ export class MemoryStore {
   /** Remove one entry file. */
   async deleteEntryFile(path: string): Promise<void> {
     await withFileMutationQueue(path, async () => {
-      await unlink(path).catch(() => {});
+      // `force` ignores a missing file; anything else (a permission
+      // problem, a busy mount) is a real failure and must not be reported
+      // as a deletion.
+      await rm(path, { force: true });
     });
   }
 
   /** Remove one stamped block from a daily log. */
   async deleteDailyBlock(date: string, docId: string): Promise<boolean> {
     const path = join(this.paths.dailyDir, `${date}.md`);
-    const raw = await readFileIfExists(path);
-    if (raw === null) {
-      return false;
-    }
-    const lines = raw.split("\n");
-    const blocks = splitBlocks(raw);
-    const target = blocks.find((block) => entryDocId(block.text) === docId);
-    if (!target) {
-      return false;
-    }
+    // The read, the removal and the rewrite happen under the same queue
+    // slot as `appendDaily`: reading outside it would let a concurrent
+    // append land between the read and the rewrite, and the rewrite would
+    // drop it.
+    return withFileMutationQueue(path, async () => {
+      const raw = await readFileIfExists(path);
+      if (raw === null) {
+        return false;
+      }
+      // Both operations work on the same normalized text, so the block
+      // offsets and the line offsets agree (CR-only endings included).
+      const normalized = normalizeText(raw);
+      const lines = normalized.split("\n");
+      const blocks = splitBlocks(normalized);
+      const target = blocks.find((block) => entryDocId(block.text) === docId);
+      if (!target) {
+        return false;
+      }
 
-    // Drop the block's lines (the stamp and the body).
-    const start = target.startLine - 1;
-    const end = target.endLine;
-    const kept = [...lines.slice(0, start), ...lines.slice(end)];
-    const next = `${kept
-      .join("\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trimEnd()}\n`;
-    await this.replaceEntryFile(path, next);
-    return true;
+      // Drop the block's lines (the stamp and the body).
+      const start = target.startLine - 1;
+      const end = target.endLine;
+      const kept = [...lines.slice(0, start), ...lines.slice(end)];
+      const next = `${kept
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trimEnd()}\n`;
+      await writeFileAtomic(path, next);
+      return true;
+    });
   }
 
   /** Replace a file's contents, under that file's mutation queue. */

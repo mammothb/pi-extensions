@@ -108,33 +108,77 @@ const costOf = (rendered: string): { chars: number; lines: number } => ({
  *
  * An entry that does not fit is dropped, never cut in half; the search
  * continues so one oversized entry cannot empty the section.
+ *
+ * The entries are in the order they are displayed, and the section's
+ * `truncate` mode says which part of that list survives: `start` keeps the
+ * head, `end` its tail, `middle` both ends (the middle of the list is what
+ * goes).
  */
 export const selectEntries = (
   entries: Entry[],
   budget: SectionBudget,
   render: (entry: Entry) => string,
-  newestFirst: boolean,
 ): Entry[] => {
-  const order = newestFirst ? [...entries].reverse() : [...entries];
-  const selected: Entry[] = [];
+  const costs = entries.map((entry) => costOf(render(entry)));
+  const kept = new Set<number>();
   let chars = 0;
   let lines = 0;
 
-  for (const entry of order) {
-    const rendered = render(entry);
-    const cost = costOf(rendered);
+  const take = (index: number): boolean => {
+    const cost = costs[index];
+    if (!cost) {
+      return false;
+    }
     if (chars + cost.chars > budget.maxChars) {
-      continue;
+      return false;
     }
     if (lines + cost.lines > budget.maxLines) {
-      continue;
+      return false;
     }
-    selected.push(entry);
     chars += cost.chars;
     lines += cost.lines;
+    kept.add(index);
+    return true;
+  };
+
+  if (budget.truncate === "middle") {
+    // Keep both ends: the head is the highest priority, the tail is what
+    // the section ends with.
+    let headChars = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const cost = costs[i];
+      if (!cost) {
+        continue;
+      }
+      if (headChars + cost.chars > budget.maxChars / 2) {
+        break;
+      }
+      headChars += cost.chars;
+      take(i);
+    }
+    let tailChars = 0;
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const cost = costs[i];
+      if (!cost) {
+        continue;
+      }
+      if (tailChars + cost.chars > budget.maxChars / 2) {
+        break;
+      }
+      tailChars += cost.chars;
+      take(i);
+    }
+  } else if (budget.truncate === "end") {
+    for (let i = entries.length - 1; i >= 0; i--) {
+      take(i);
+    }
+  } else {
+    for (let i = 0; i < entries.length; i++) {
+      take(i);
+    }
   }
 
-  return newestFirst ? selected.reverse() : selected;
+  return entries.filter((_, index) => kept.has(index));
 };
 
 /**
@@ -157,19 +201,21 @@ const renderScratchpad = (
   budget: SectionBudget,
 ): string => {
   const lines = source.scratchpad.split("\n").filter(Boolean);
+  // The lines that pass the budget checks — not the first N of them: an
+  // oversized first line must not swallow the budget of the ones that fit.
+  const accepted: string[] = [];
   let chars = 0;
-  let kept = 0;
   for (const line of lines) {
     if (chars + line.length + 1 > budget.maxChars) {
       continue;
     }
-    if (kept + 1 > budget.maxLines) {
+    if (accepted.length + 1 > budget.maxLines) {
       continue;
     }
     chars += line.length + 1;
-    kept++;
+    accepted.push(line);
   }
-  return lines.slice(0, kept).join("\n");
+  return accepted.join("\n");
 };
 
 const renderSection = (
@@ -185,7 +231,6 @@ const renderSection = (
         injectable(source.today),
         budgets.today,
         renderDailyBlock,
-        true,
       );
       return entries.map(renderDailyBlock).join("\n\n");
     }
@@ -194,7 +239,6 @@ const renderSection = (
         injectable(source.yesterday),
         budgets.yesterday,
         renderDailyBlock,
-        true,
       );
       return entries.map(renderDailyBlock).join("\n\n");
     }
@@ -204,7 +248,6 @@ const renderSection = (
         ordered,
         budgets.longTerm,
         renderLongTermEntry,
-        false,
       );
       return entries.map(renderLongTermEntry).join("\n\n");
     }

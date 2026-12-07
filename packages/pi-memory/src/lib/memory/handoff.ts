@@ -1,5 +1,5 @@
 import { BRIEF_HEADINGS, SECTION_SEPARATOR } from "../compact/summary-contract";
-import { todayStr } from "./entries";
+import { parseStamp, todayStr } from "./entries";
 import { parseScratchpad } from "./scratchpad";
 import type { MemoryStore } from "./store";
 import type { WriteResult } from "./types";
@@ -65,7 +65,9 @@ export function contentWithoutLifecycleBlocks(
 ): string {
   return entries
     .filter((entry) => {
-      const label = entry.stamp?.match(/^<!--\s*([A-Z][A-Z0-9 _-]*)\s/)?.[1];
+      // The label comes from the stamp parser, not from a regex of our own:
+      // the stamp puts the date between the label and the token.
+      const label = entry.stamp ? parseStamp(entry.stamp)?.label : null;
       return !label || !LIFECYCLE_LABELS.includes(label);
     })
     .map((entry) => entry.text)

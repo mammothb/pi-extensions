@@ -90,9 +90,12 @@ export const registerMmMemoryCommand = (pi: ExtensionAPI) => {
       const config = formatConfig(settings, path, storeRoot, warnings);
       const status = await formatStore(store);
       const block = currentMemoryBlock();
-      const injected = block
-        ? `  injected:      ${block.length} chars`
-        : "  injected:      (nothing injected)";
+      const injected =
+        settings.inject === "off"
+          ? "  injected:      (injection is off)"
+          : block
+            ? `  injected:      ${block.length} chars`
+            : "  injected:      (nothing injected)";
 
       ctx.ui.notify(`${config}\n\n${status}\n${injected}`, "info");
     },

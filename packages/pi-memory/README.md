@@ -49,8 +49,10 @@ older pi versions.
 `memoryDir` in the settings file or `PI_MEMORY_DIR`.
 
 Plain markdown, one file per memory. Every write is atomic (temp file +
-rename) and serialized per file, so concurrent sessions cannot corrupt the
-store.
+rename), and writes to the same file are serialized **within one process**.
+Two pi sessions run in two processes, so a daily-log append or a
+scratchpad edit made at the same moment in both can lose one of the two
+writes: the file is always whole, but the merge is not cross-process.
 
 ### Superseding a fact that changed
 
@@ -79,14 +81,15 @@ budget:
 | Yesterday | 3 000 chars | yesterday's log, the tail |
 | Long-term | 4 000 chars | the curated memories, newest first |
 
-The section is a **stable snapshot**: it is rendered once and only replaced
-when the store changes *outside* the current session, so the prompt prefix
-never moves mid-conversation. Changes made by another session (or by a human
-editing a file) are announced in a short notice instead.
+The section is a **stable snapshot**: it is rendered at session start and at
+compaction, and then re-used verbatim, so the prompt prefix never moves
+mid-conversation. A change made by another session (or by a human editing a
+file) does **not** replace the snapshot — it is announced in a short notice
+instead, and the model can read it with `mm_memory_read`.
 
 `inject` in the settings file controls this: `delta` (default) — the
-byte-stable snapshot plus the external-change notice; `snapshot` — re-render
-on every turn; `off` — inject nothing.
+byte-stable snapshot plus the external-change notice; `refresh` — re-render
+on every turn (`snapshot` is accepted as an alias); `off` — inject nothing.
 
 ## Settings
 
@@ -97,12 +100,12 @@ on every turn; `off` — inject nothing.
 | `overrideDefaultCompaction` | boolean | `false` | When true, mm-compact handles ALL compactions. |
 | `debug` | boolean | `false` | Write a debug snapshot to `/tmp/mm-compact-debug.json` on each compaction. |
 | `memoryDir` | string | `~/.pi/agent/memory` | Where the store lives. `PI_MEMORY_DIR` wins over this. |
-| `inject` | `delta` \| `snapshot` \| `off` | `delta` | How the memory section is injected. |
+| `inject` | `delta` \| `refresh` \| `off` | `delta` | How the memory section is injected. `refresh` re-renders it on every turn (`snapshot` is accepted as an alias). |
 | `contextMaxChars` | number | 12 000 | Total budget of the injected block. |
 | `contextSections` | object | see above | Per-part budgets: `scratchpad`, `today`, `longTerm`, `yesterday`. |
 | `search.mode` | `hybrid` \| `keyword` | `hybrid` | Default search mode. |
-| `search.limit` / `search.pageSize` | number | 5 | Hits per search / per page. |
-| `search.snippet` | `sentence` \| `line` | `sentence` | How a hit is excerpted. |
+| `search.limit` | number | 5 | Hits per page — the page size and the page's offset both come from it. |
+| `search.snippet` | `sentence` | `sentence` | How a hit is excerpted. Only `sentence` is accepted; a hit falls back to a capped excerpt of the entry. |
 | `search.signals` | object | bm25 1.0, tags 1.4, links 1.4, recency 1.1, kind 1.2, hyde 0.9 | The weights of the ranking signals. |
 | `aliases.enabled` | boolean | `true` | Expand the synonym table. |
 | `aliases.file` | string | `<memoryDir>/aliases.json` | The synonym table. |
@@ -166,8 +169,9 @@ If the `mm` binary is not installed, the extension does not break:
   compaction on **any** automatic compaction (threshold or overflow); an
   explicit `/mm-compact` is cancelled with an explanation rather than
   silently compacting differently;
-* the memory half and `/mm-recall` are unaffected — they never needed the
-  binary.
+* the memory **tools**, the injection and `/mm-recall` are unaffected — they
+  never needed the binary. The automatic **exit summary** does need it: with
+  no `mm` binary there is no summary at quit.
 
 Binary discovery is in-process (no `which`/`where` subprocess), honours
 `MM_CLI_PATH`, and works on Windows (`PATHEXT` probing, case-insensitive).
@@ -187,5 +191,5 @@ Then in a pi session:
 /mm-compact keep:3                # keep last 3 user turns
 /mm-recall                        # recent history
 /mm-recall "refactor|rewrite"     # regex search
-/mm-recall scope:all              # every session on this machine
+/mm-recall refactor scope:all      # every session on this machine
 ```

@@ -107,10 +107,13 @@ export function isValidDateStr(value: string): boolean {
  * The 8-character token that identifies the session inside a stamp.
  * Falls back to random hex when no usable session id is supplied, so the
  * caller must compute the token once and reuse it for the stamp and the id.
+ *
+ * A shorter session id is padded: the token is part of the entry id, and
+ * the id pattern requires eight characters.
  */
 export function sessionToken(sessionId?: string): string {
   const cleaned = (sessionId ?? "").toLowerCase().replace(/[^0-9a-z]/g, "");
-  return cleaned.slice(0, 8) || randomBytes(4).toString("hex");
+  return cleaned.slice(0, 8).padEnd(8, "0") || randomBytes(4).toString("hex");
 }
 
 /** Format the stamp comment for `date` and `token`. */
