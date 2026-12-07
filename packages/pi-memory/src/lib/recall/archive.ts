@@ -48,15 +48,25 @@ const localDay = (timestamp: string): string => {
 interface CachedHeader {
   mtimeMs: number;
   size: number;
-  entry: SessionArchiveEntry | null;
+  entry: SessionArchiveEntry;
 }
 
 const headerCache = new Map<string, CachedHeader>();
 
 /**
+ * The most a session header may be.
+ *
+ * A header is one JSON line — the transcript follows it. The cap keeps a
+ * malformed file (no newline at all) from being read into memory whole.
+ */
+const MAX_HEADER_BYTES = 1024 * 1024;
+
+/**
  * Read a session file's header without parsing the transcript.
  *
- * Only the first line is read — the transcript can be megabytes.
+ * Only the first line is read — the transcript can be megabytes. The line is
+ * read in chunks, because a header can be longer than one read: a long
+ * `cwd` alone can push it past 4 KB, and a truncated line is not valid JSON.
  */
 async function readSessionHeader(
   path: string,
@@ -69,12 +79,30 @@ async function readSessionHeader(
     return null;
   }
   try {
-    const buffer = Buffer.alloc(4096);
-    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-    const firstLine = buffer
-      .subarray(0, bytesRead)
-      .toString("utf-8")
-      .split("\n")[0];
+    const chunks: Buffer[] = [];
+    const chunk = Buffer.alloc(4096);
+    let size = 0;
+    let newline = -1;
+    while (newline < 0) {
+      const { bytesRead } = await handle.read(chunk, 0, chunk.length, size);
+      if (bytesRead === 0) {
+        break;
+      }
+      const slice = chunk.subarray(0, bytesRead);
+      newline = slice.indexOf(0x0a);
+      // Copy: the slice views the shared read buffer, and the next read
+      // overwrites it.
+      chunks.push(
+        Buffer.from(newline >= 0 ? slice.subarray(0, newline) : slice),
+      );
+      size += bytesRead;
+      if (size > MAX_HEADER_BYTES) {
+        return null;
+      }
+    }
+    // Decode the whole line at once: a multi-byte character split across two
+    // reads would not survive being decoded twice.
+    const firstLine = Buffer.concat(chunks).toString("utf-8");
     if (!firstLine) {
       return null;
     }
@@ -145,20 +173,22 @@ export async function listSessionArchive(
         cached.mtimeMs === info.mtimeMs &&
         cached.size === info.size
       ) {
-        if (cached.entry) {
-          entries.push(cached.entry);
-        }
+        entries.push(cached.entry);
         continue;
       }
       const entry = await readSessionHeader(path, project);
+      if (!entry) {
+        // A failed read is **not** cached: it may be transient (a permission
+        // that comes back, a file still being written), and caching the
+        // failure would hide the session until the file itself changes.
+        continue;
+      }
       headerCache.set(path, {
         mtimeMs: info.mtimeMs,
         size: info.size,
         entry,
       });
-      if (entry) {
-        entries.push(entry);
-      }
+      entries.push(entry);
     }
   }
 

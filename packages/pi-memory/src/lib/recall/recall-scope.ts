@@ -63,7 +63,7 @@ export const parseRecallScope = (text: string): ParsedRecallScope => {
   let scope: RecallScope = "session";
   let from: string | undefined;
   let to: string | undefined;
-  if (rawScope && rawScope.toLowerCase() !== "lineage") {
+  if (rawScope) {
     const parsed = parseArchiveScope(rawScope);
     scope = parsed.kind;
     from = parsed.from;
@@ -82,5 +82,18 @@ export const parseRecallScope = (text: string): ParsedRecallScope => {
 
   return { scope, from, to, branches, text: cleaned };
 };
+
+/**
+ * The continuation prompt of a session recall.
+ *
+ * It has to carry the branch scope and the next page: a bare "page:" is not
+ * a page number, and dropping "branches:all" would search a different
+ * result set on the next page.
+ */
+export const sessionContinuationPrompt = (
+  query: string,
+  branches: BranchScope,
+  page: number,
+): string => `/mm-recall ${query} branches:${branches} page:${page + 1}`;
 
 export { UnknownScopeError };

@@ -4,10 +4,17 @@ import {
   listSessionArchive,
   sessionArchiveRoot,
 } from "./lib/recall/archive";
-import { formatArchiveOutput } from "./lib/recall/format-recall";
+import {
+  formatArchiveOutput,
+  formatIncompleteNotice,
+} from "./lib/recall/format-recall";
 import { getActiveLineageEntryIds } from "./lib/recall/lineage";
 import { runRecallPipeline } from "./lib/recall/recall-pipeline";
-import { parseRecallScope, UnknownScopeError } from "./lib/recall/recall-scope";
+import {
+  parseRecallScope,
+  sessionContinuationPrompt,
+  UnknownScopeError,
+} from "./lib/recall/recall-scope";
 import { scopeArgument, selectSessions } from "./lib/recall/scope";
 import { searchArchive } from "./lib/recall/search-archive";
 
@@ -60,12 +67,9 @@ export const registerMmRecallCommand = (pi: ExtensionAPI) => {
           ? getActiveLineageEntryIds(ctx.sessionManager)
           : undefined;
 
-      let continuationPrompt: string | undefined;
-      if (query && page) {
-        continuationPrompt = `/mm-recall ${query} page:`;
-      } else if (query) {
-        continuationPrompt = `/mm-recall ${query} page:`;
-      }
+      const continuationPrompt = query
+        ? sessionContinuationPrompt(query, branches, page ?? 1)
+        : undefined;
 
       const { text } = runRecallPipeline({
         sessionFile,
@@ -132,7 +136,7 @@ async function runArchiveCommand(input: ArchiveCommandInput) {
     return;
   }
 
-  const hits = await searchArchive(selection.sessions, query);
+  const { hits, complete } = await searchArchive(selection.sessions, query);
   const start = (page - 1) * PAGE_SIZE;
   const scopeArg = scopeArgument(
     scope === "range" ? { kind: "range", from, to } : { kind: scope },
@@ -153,7 +157,8 @@ async function runArchiveCommand(input: ArchiveCommandInput) {
       customType: "mm-recall",
       content:
         formatArchiveOutput(paged, query, selection.label, header) +
-        continuation,
+        continuation +
+        (complete ? "" : `\n\n${formatIncompleteNotice()}`),
       display: true,
     },
     { triggerTurn: true },

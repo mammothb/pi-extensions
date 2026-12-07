@@ -23,6 +23,10 @@ export function normalizeAliases(value: unknown): AliasTable {
     if (typeof key !== "string" || !key.trim()) {
       continue;
     }
+    if (key === "__proto__") {
+      // Assigning it would set the table's prototype, not add an entry.
+      continue;
+    }
     const values = Array.isArray(entry)
       ? entry.filter((v): v is string => typeof v === "string")
       : typeof entry === "string"

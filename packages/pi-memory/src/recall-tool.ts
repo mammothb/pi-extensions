@@ -5,11 +5,15 @@ import {
   listSessionArchive,
   sessionArchiveRoot,
 } from "./lib/recall/archive";
-import { formatArchiveOutput } from "./lib/recall/format-recall";
+import {
+  formatArchiveOutput,
+  formatIncompleteNotice,
+} from "./lib/recall/format-recall";
 import { getActiveLineageEntryIds } from "./lib/recall/lineage";
 import { runRecallPipeline } from "./lib/recall/recall-pipeline";
 import {
   normalizeBranchScope,
+  sessionContinuationPrompt,
   UnknownScopeError,
 } from "./lib/recall/recall-scope";
 import {
@@ -17,9 +21,29 @@ import {
   scopeArgument,
   selectSessions,
 } from "./lib/recall/scope";
-import { expandArchiveHits, searchArchive } from "./lib/recall/search-archive";
+import {
+  type ArchiveHit,
+  expandArchiveHits,
+  searchArchive,
+} from "./lib/recall/search-archive";
 
 const PAGE_SIZE = 5;
+
+/**
+ * The archive hits of the last search.
+ *
+ * Expanding an index has to resolve to the message that was *displayed*.
+ * A fresh search would rank the archive again, and the archive changes
+ * between the two calls — the active session alone grows with every turn —
+ * so the same index could point at a different message.
+ */
+interface ArchiveSearchState {
+  query: string;
+  scope: string;
+  hits: ArchiveHit[];
+}
+
+let archiveSearch: ArchiveSearchState | null = null;
 
 export const registerRecallTool = (pi: ExtensionAPI) => {
   pi.registerTool({
@@ -45,7 +69,8 @@ export const registerRecallTool = (pi: ExtensionAPI) => {
       ),
       expand: Type.Optional(
         Type.Array(Type.Number(), {
-          description: "Entry indices to return full untruncated content for",
+          description:
+            "Entry indices to return full untruncated content for. The indices are those of the last search — the same query and scope — so the expansion always shows the message that was listed.",
         }),
       ),
       page: Type.Optional(
@@ -128,10 +153,9 @@ export const registerRecallTool = (pi: ExtensionAPI) => {
           : undefined;
       const page = params.page ?? 1;
 
-      let continuationPrompt: string | undefined;
-      if (params.query && page) {
-        continuationPrompt = `/mm-recall ${params.query} page:`;
-      }
+      const continuationPrompt = params.query
+        ? sessionContinuationPrompt(params.query, branches, page)
+        : undefined;
 
       const { text } = runRecallPipeline({
         sessionFile,
@@ -201,8 +225,28 @@ async function runArchiveRecall(input: ArchiveRecallInput) {
     };
   }
 
+  const scopeArg = scopeArgument(
+    scope === "range" ? { kind: "range", from, to } : { kind: scope },
+  );
+
   if (expand && expand.length > 0) {
-    const expanded = await expandArchiveHits(selection.sessions, query, expand);
+    const state = archiveSearch;
+    if (!state || state.query !== query || state.scope !== scopeArg) {
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text:
+              "Nothing to expand: there is no matching search result. " +
+              "Run mm_recall with the same query and scope first — the " +
+              "result indices only mean something for that result set.",
+          },
+        ],
+        details: undefined,
+        isError: true,
+      };
+    }
+    const expanded = await expandArchiveHits(state.hits, expand);
     return {
       content: [
         {
@@ -214,11 +258,11 @@ async function runArchiveRecall(input: ArchiveRecallInput) {
     };
   }
 
-  const hits = await searchArchive(selection.sessions, query);
+  const { hits, complete } = await searchArchive(selection.sessions, query);
+  // Remember the result set: the indices in it are what an expansion
+  // refers to.
+  archiveSearch = { query, scope: scopeArg, hits };
   const start = (page - 1) * PAGE_SIZE;
-  const scopeArg = scopeArgument(
-    scope === "range" ? { kind: "range", from, to } : { kind: scope },
-  );
   const paged = hits.slice(start, start + PAGE_SIZE);
   const totalPages = Math.ceil(hits.length / PAGE_SIZE);
   const header =
@@ -236,7 +280,8 @@ async function runArchiveRecall(input: ArchiveRecallInput) {
         type: "text" as const,
         text:
           formatArchiveOutput(paged, query, selection.label, header) +
-          continuation,
+          continuation +
+          (complete ? "" : `\n\n${formatIncompleteNotice()}`),
       },
     ],
     details: undefined,

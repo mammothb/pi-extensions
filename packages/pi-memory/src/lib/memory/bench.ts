@@ -6,7 +6,13 @@ import {
   lexicalVariants,
   parseQueryDocument,
 } from "./query";
-import { buildSignals, fuse, type RankContext, type Signal } from "./rank";
+import {
+  buildSignals,
+  filterNegated,
+  fuse,
+  type RankContext,
+  type Signal,
+} from "./rank";
 
 /** One entry of the bench corpus. */
 export interface BenchCorpusEntry {
@@ -212,7 +218,11 @@ export function rankQuery(
   };
 
   const signals = options.signals ?? buildSignals(options.weights ?? {}, ctx);
-  return fuse(signals, ctx).map((result) => result.doc.id);
+  // The same filter the search tool applies — the benchmark must score the
+  // results the agent would actually get.
+  return filterNegated(fuse(signals, ctx), parsed).map(
+    (result) => result.doc.id,
+  );
 }
 
 /** One configuration: a name, the signal weights, and the active signals. */
@@ -232,7 +242,8 @@ export interface BenchOptions {
   baseline?: string;
 }
 
-const DEFAULT_WEIGHTS: Record<string, number> = {
+/** The weights of the full (hybrid) configuration — the bench default. */
+export const DEFAULT_WEIGHTS: Record<string, number> = {
   bm25: 1.0,
   tags: 1.4,
   links: 1.4,

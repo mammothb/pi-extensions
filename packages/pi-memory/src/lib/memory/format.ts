@@ -1,5 +1,7 @@
+import { safeRegex } from "../search/bm25";
 import type { CorpusDoc } from "./corpus";
 import { preview } from "./preview";
+import { termPattern } from "./query";
 import type { RankedDocument } from "./rank";
 import type { ScratchpadItem } from "./scratchpad";
 import type { Entry, WriteResult } from "./types";
@@ -95,13 +97,13 @@ export function sentenceSnippet(
   if (terms.length === 0) {
     return undefined;
   }
-  const patterns = terms.map((term) => {
-    try {
-      return new RegExp(term, "i");
-    } catch {
-      return new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    }
-  });
+  // The terms are matched exactly the way the ranker matches them: escaped,
+  // and as a word prefix. Compiling a raw term as a regex would let a query
+  // smuggle in a pattern — and a pathological one ("(a+)+$" against a long
+  // run of "a"s) would hang the extension's main thread.
+  const patterns = terms
+    .filter((term) => term.trim().length > 0)
+    .map((term) => safeRegex(termPattern(term)));
   for (const sentence of sentences(text)) {
     if (patterns.some((pattern) => pattern.test(sentence))) {
       return sentence.length > maxLength

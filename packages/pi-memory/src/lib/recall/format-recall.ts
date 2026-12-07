@@ -30,6 +30,16 @@ export const formatRecallOutput = (
   return `${header}\n\n${lines.join("\n\n")}`;
 };
 
+/**
+ * The notice shown when the archive scan ran out of budget.
+ *
+ * The hits are then a subset of the archive. Saying so is the difference
+ * between "this is what is there" and "this is everything" — and a search
+ * that says "no matches" when the scan was cut short is worse than useless.
+ */
+export const formatIncompleteNotice = (): string =>
+  "The archive scan hit its time budget — these results are partial, not the whole archive. Narrow the scope (scope:project, scope:range:<from>..<to>) and search again.";
+
 /** The archive hits, model-facing. Each hit names the session it came from. */
 export const formatArchiveOutput = (
   hits: ArchiveHit[],

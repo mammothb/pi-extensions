@@ -8,6 +8,7 @@ import {
   extractLinks,
   extractTags,
 } from "../src/lib/memory/corpus";
+import { sentenceSnippet } from "../src/lib/memory/format";
 import { storePaths } from "../src/lib/memory/paths";
 import {
   expandAliases,
@@ -222,6 +223,53 @@ describe("ranking", () => {
     expect(fuse(signals, ctx)).toHaveLength(0);
   });
 
+  it("keeps one result and one score per identity", async () => {
+    await seed(["#decision [[db]] Chose PostgreSQL."]);
+    await seed(["#decision [[db]] Chose PostgreSQL."]);
+    const documents = await buildCorpus(store());
+    // Two documents, one identity: the body is the same, so the docId is.
+    expect(documents).toHaveLength(2);
+    expect(documents[0]?.docId).toBe(documents[1]?.docId);
+
+    const query = parseQueryDocument("postgres");
+    const ctx = {
+      documents,
+      query,
+      variants: [query.terms],
+      aliases: {},
+      now: new Date(),
+    };
+    const signals = buildSignals({ bm25: 1 }, ctx);
+    const results = fuse(signals, ctx);
+
+    // The two copies share a docId: one result, one score.
+    const ids = results.map((result) => result.doc.docId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(results).toHaveLength(1);
+  });
+
+  it("does not let a duplicate inflate the score", async () => {
+    await seed(["#decision [[db]] Chose PostgreSQL."]);
+    const single = await buildCorpus(store());
+    await seed(["#decision [[db]] Chose PostgreSQL."]);
+    const doubled = await buildCorpus(store());
+
+    const scoreOf = (documents: typeof single): number => {
+      const query = parseQueryDocument("postgres");
+      const ctx = {
+        documents,
+        query,
+        variants: [query.terms],
+        aliases: {},
+        now: new Date(),
+      };
+      const results = fuse(buildSignals({ bm25: 1 }, ctx), ctx);
+      return results[0]?.score ?? 0;
+    };
+
+    expect(scoreOf(doubled)).toBeCloseTo(scoreOf(single), 10);
+  });
+
   it("takes a variant signal's weight from its base signal", () => {
     expect(weightOf({ bm25: 1.5 }, "bm25.v1")).toBe(1.5);
     expect(weightOf({ bm25: 1.5, "bm25.v1": 0.2 }, "bm25.v1")).toBe(0.2);
@@ -372,6 +420,36 @@ describe("alias file", () => {
     const result = await invoke("mm_memory_search", { query: "postgresql" });
     expect(result.text).toContain("Postgres");
   });
+
+  it("ignores the keys inherited from Object.prototype", async () => {
+    await seed(["#decision [[db]] The backend uses Postgres."]);
+    writeFileSync(
+      join(memoryDir, "aliases.json"),
+      JSON.stringify({ postgres: ["postgresql"] }),
+    );
+    // "constructor" is on Object.prototype: reading it must not throw.
+    const result = await invoke("mm_memory_search", { query: "constructor" });
+    expect(result.isError).toBe(false);
+    expect(result.text).not.toContain("TypeError");
+  });
+
+  it("does not let a query reach the prototype chain", () => {
+    // A table with one real alias: the query term must not find
+    // Object.prototype.constructor and try to iterate it.
+    expect(
+      expandAliases(["constructor"], { postgres: ["postgresql"] }),
+    ).toEqual(["constructor"]);
+    expect(expandAliases(["toString"], { postgres: ["postgresql"] })).toEqual([
+      "toString",
+    ]);
+  });
+
+  it("expands the aliases it owns", () => {
+    expect(expandAliases(["postgres"], { postgres: ["postgresql"] })).toEqual([
+      "postgres",
+      "postgresql",
+    ]);
+  });
 });
 
 describe("explain trace", () => {
@@ -390,6 +468,29 @@ describe("explain trace", () => {
     await seed(["#decision [[database-choice]] Chose PostgreSQL."]);
     const result = await invoke("mm_memory_search", { query: "postgres" });
     expect(result.text).not.toContain("fused=");
+  });
+});
+
+describe("sentenceSnippet", () => {
+  it("matches a term as a word prefix, like the ranker does", () => {
+    expect(
+      sentenceSnippet("We chose PostgreSQL for the backend.", ["postgres"]),
+    ).toBe("We chose PostgreSQL for the backend.");
+  });
+
+  it("treats a term as text, not as a pattern", () => {
+    // As a regex, "a.c" would match "abc". Escaped, it does not.
+    expect(sentenceSnippet("abc def", ["a.c"])).toBeUndefined();
+    expect(sentenceSnippet("the value is a.c here", ["a.c"])).toBe(
+      "the value is a.c here",
+    );
+  });
+
+  it("does not hang on a pathological term", () => {
+    const haystack = `${"a".repeat(60)}!`;
+    const started = Date.now();
+    expect(sentenceSnippet(haystack, ["(a+)+$"])).toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });
 

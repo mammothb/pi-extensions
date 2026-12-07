@@ -28,10 +28,14 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
  *
  * An unknown scope is an error, not a silent fallback to the current session:
  * a typo that quietly narrows the search is worse than a clear failure.
+ *
+ * `lineage` is accepted as a legacy alias for the current session — it is
+ * what the tool took before the branch axis was split off, and scripts that
+ * still send it must keep working.
  */
 export function parseArchiveScope(value: string | undefined): ArchiveScope {
   const raw = (value ?? "session").trim().toLowerCase();
-  if (!raw || raw === "session") {
+  if (!raw || raw === "session" || raw === "lineage") {
     return { kind: "session" };
   }
   if (raw === "project") {
@@ -43,7 +47,13 @@ export function parseArchiveScope(value: string | undefined): ArchiveScope {
 
   if (raw.startsWith("range:")) {
     const range = raw.slice("range:".length);
-    const [from, to] = range.split("..");
+    const endpoints = range.split("..");
+    // Exactly two endpoints: a third one would be silently dropped and the
+    // range would quietly mean something else.
+    if (endpoints.length !== 2) {
+      throw new UnknownScopeError(value ?? "");
+    }
+    const [from, to] = endpoints;
     if (!from || !to || !DATE_RE.test(from) || !DATE_RE.test(to)) {
       throw new UnknownScopeError(value ?? "");
     }

@@ -30,9 +30,13 @@ import {
   expandAliases,
   lexicalVariants,
   parseQueryDocument,
-  termPattern,
 } from "./lib/memory/query";
-import { buildSignals, fuse, type RankContext } from "./lib/memory/rank";
+import {
+  buildSignals,
+  filterNegated,
+  fuse,
+  type RankContext,
+} from "./lib/memory/rank";
 import {
   addScratchpadItem,
   clearScratchpadDone,
@@ -40,7 +44,6 @@ import {
   setScratchpadDone,
 } from "./lib/memory/scratchpad";
 import { MemoryStore, type WriteOptions } from "./lib/memory/store";
-import { safeRegex } from "./lib/search/bm25";
 import { noteMemoryWrite, refreshMemorySnapshot } from "./memory-injection";
 
 /** Open the memory store for the current environment. */
@@ -324,14 +327,7 @@ export const registerMemoryTools = (pi: ExtensionAPI) => {
           signal.name.startsWith("bm25") ||
           signal.name === "hyde",
       );
-      const results = fuse(signals, ctx).filter((result) => {
-        if (query.negated.length === 0) {
-          return true;
-        }
-        return !query.negated.some((term) =>
-          safeRegex(termPattern(term)).test(result.doc.text),
-        );
-      });
+      const results = filterNegated(fuse(signals, ctx), query);
 
       const start = (page - 1) * limit;
       const paged = results.slice(start, start + limit);

@@ -1,23 +1,23 @@
 {
   "$comment": "Bench fixture for the durable memory corpus. The corpus entries are stable logical ids; the bench derives their docIds from the text, so editing an entry's text does not break the expectations. The `aliases` table is the user's vocabulary file - the shipped defaults were dropped on purpose, so a system without one is measured separately.",
   "baseline": {
-    "recorded": "2026-12-06",
+    "recorded": "2026-12-07",
     "k": 5,
     "note": "Recorded with the corpus and queries as they stand. Later phases must not regress these numbers. Re-run `npx jiti packages/pi-memory/scripts/bench.ts` after changing the ranker.",
     "expected": {
       "keyword": {
-        "precisionAtK": 0.344,
-        "recall": 0.987,
+        "precisionAtK": 0.352,
+        "recall": 0.992,
         "mrr": 1,
-        "map": 0.982,
-        "f1": 0.478
+        "map": 0.992,
+        "f1": 0.489
       },
       "hybrid": {
-        "precisionAtK": 0.344,
-        "recall": 0.987,
+        "precisionAtK": 0.352,
+        "recall": 0.992,
         "mrr": 1,
-        "map": 0.987,
-        "f1": 0.478
+        "map": 0.992,
+        "f1": 0.489
       }
     }
   },
@@ -206,7 +206,6 @@
         "db-postgres",
         "auth-jwt",
         "cache-redis",
-        "deploy-fridays",
         "ci-github",
         "infra-k8s"
       ]
@@ -227,7 +226,7 @@
       "id": "tag-fact",
       "type": "tag",
       "query": "fact",
-      "expected": ["db-migration", "deploy-fridays"]
+      "expected": ["db-migration", "deploy-fridays", "doc-author"]
     },
     {
       "id": "para-pg",
@@ -348,6 +347,12 @@
       "type": "hard",
       "query": "nightly job",
       "expected": ["daily-0620-pool"]
+    },
+    {
+      "id": "negated-postgres",
+      "type": "negated",
+      "query": "postgres -migration",
+      "expected": ["db-postgres", "daily-0620-pool"]
     }
   ]
 }

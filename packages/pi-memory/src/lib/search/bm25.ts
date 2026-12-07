@@ -53,8 +53,7 @@ class NestedQuantifierError extends Error {}
 /**
  * Detect an unbounded quantifier applied to a group that already contains one,
  * e.g. `(a+)+` or `(\w*)*`. That shape makes the engine explore exponentially
- * many splits on a non-matching input. Alternation overlap like `(a|a)+` is not
- * covered here; the search budget in `bm25Rank` is the backstop.
+ * many splits on a non-matching input.
  */
 const hasNestedQuantifier = (pattern: string): boolean => {
   try {
@@ -144,10 +143,140 @@ function closeParen(pattern: string, i: number, groups: boolean[]): number {
   return i + q.len + 1;
 }
 
-/** Try to compile as regex; fall back to escaped literal. Patterns with nested
- *  unbounded quantifiers are treated as literals rather than compiled. */
+/**
+ * The branches of a group, split on the top-level `|`.
+ */
+const splitAlternatives = (content: string): string[] => {
+  const branches: string[] = [];
+  let current = "";
+  let depth = 0;
+  let inClass = false;
+  for (let i = 0; i < content.length; i++) {
+    const c = content[i] ?? "";
+    if (c === "\\") {
+      current += content.slice(i, i + 2);
+      i++;
+      continue;
+    }
+    if (inClass) {
+      current += c;
+      if (c === "]") {
+        inClass = false;
+      }
+      continue;
+    }
+    if (c === "[") {
+      inClass = true;
+      current += c;
+      continue;
+    }
+    if (c === "(") {
+      depth++;
+      current += c;
+      continue;
+    }
+    if (c === ")") {
+      depth--;
+      current += c;
+      continue;
+    }
+    if (c === "|" && depth === 0) {
+      branches.push(current);
+      current = "";
+      continue;
+    }
+    current += c;
+  }
+  branches.push(current);
+  return branches;
+};
+
+/** True when two branches start with the same text. */
+const sharesPrefix = (a: string, b: string): boolean => {
+  const length = Math.min(a.length, b.length);
+  for (let i = 0; i < length; i++) {
+    if (a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return length > 0;
+};
+
+/**
+ * Detect a quantified group whose alternatives overlap, e.g. `(a|aa)+`.
+ *
+ * The engine can split the input between the alternatives in exponentially
+ * many ways, so a non-matching input takes exponential time. The search
+ * budget cannot stop it: the regex runs to completion inside one call, and
+ * no deadline is checked while it runs.
+ *
+ * This is a heuristic, not a proof — regex safety is not decidable in
+ * general. It catches the shapes that actually bite: alternatives that
+ * share a prefix, and alternatives that can match nothing at all.
+ */
+const hasAmbiguousQuantifiedAlternation = (pattern: string): boolean => {
+  const stack: number[] = [];
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i] ?? "";
+    if (c === "\\") {
+      i++;
+      continue;
+    }
+    if (inClass) {
+      if (c === "]") {
+        inClass = false;
+      }
+      continue;
+    }
+    if (c === "[") {
+      inClass = true;
+      continue;
+    }
+    if (c === "(") {
+      stack.push(i);
+      continue;
+    }
+    if (c !== ")") {
+      continue;
+    }
+    const start = stack.pop();
+    if (start === undefined) {
+      continue;
+    }
+    // Only an unbounded repetition can blow up.
+    if (!quantifierAt(pattern, i + 1).unbounded) {
+      continue;
+    }
+    const branches = splitAlternatives(pattern.slice(start + 1, i));
+    if (branches.length < 2) {
+      continue;
+    }
+    // An alternative that matches nothing lets the engine repeat forever.
+    if (branches.some((branch) => branch.length === 0)) {
+      return true;
+    }
+    for (let a = 0; a < branches.length; a++) {
+      for (let b = a + 1; b < branches.length; b++) {
+        const first = branches[a];
+        const second = branches[b];
+        if (first && second && sharesPrefix(first, second)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+};
+
+/** Try to compile as regex; fall back to escaped literal. Patterns that can
+ *  blow up — nested unbounded quantifiers, quantified groups with
+ *  overlapping alternatives — are treated as literals rather than compiled. */
 export const safeRegex = (pattern: string): RegExp => {
-  if (hasNestedQuantifier(pattern)) {
+  if (
+    hasNestedQuantifier(pattern) ||
+    hasAmbiguousQuantifiedAlternation(pattern)
+  ) {
     return new RegExp(escapeRegex(pattern), "i");
   }
   try {
@@ -307,14 +436,18 @@ interface BM25Context {
 const buildBM25Context = (
   docs: string[],
   terms: string[],
-  checkBudget: () => void,
+  checkBudget: () => boolean,
 ): BM25Context => {
   const n = docs.length;
   const df = new Map<string, number>();
   let totalLen = 0;
 
   for (const doc of docs) {
-    checkBudget();
+    if (!checkBudget()) {
+      // The budget is spent: the statistics are computed over what was
+      // read, and the caller reports the result as partial.
+      break;
+    }
     totalLen += doc.split(/\s+/).length;
     for (const t of terms) {
       if (safeRegex(t).test(doc)) {
@@ -359,16 +492,19 @@ const bm25Score = (doc: string, terms: string[], ctx: BM25Context): number => {
 export function bm25Rank<T extends SearchDocument>(
   documents: T[],
   terms: string[],
-  options: { checkBudget?: () => void } = {},
+  options: { checkBudget?: () => boolean } = {},
 ): ScoredDocument<T>[] {
-  const checkBudget = options.checkBudget ?? (() => {});
+  // The budget check returns false to stop early; it may also throw.
+  const checkBudget = options.checkBudget ?? (() => true);
   const docs = documents.map((doc) => doc.text);
 
   const ctx = buildBM25Context(docs, terms, checkBudget);
   const scored: ScoredDocument<T>[] = [];
 
   for (let i = 0; i < documents.length; i++) {
-    checkBudget();
+    if (!checkBudget()) {
+      break;
+    }
     const doc = documents[i];
     const hay = docs[i];
     if (!doc || !hay) {

@@ -30,7 +30,7 @@ export interface SearchHit extends RenderedEntry {
  */
 const SEARCH_BUDGET_MS = 3000;
 
-const startBudget = (): (() => void) => {
+const startBudget = (): (() => boolean) => {
   const deadline = Date.now() + SEARCH_BUDGET_MS;
   return () => {
     if (Date.now() > deadline) {
@@ -39,6 +39,7 @@ const startBudget = (): (() => void) => {
           "nested quantifiers such as (a+)+ can make matching blow up.",
       );
     }
+    return true;
   };
 };
 
@@ -89,7 +90,7 @@ function regexSearch(
   entries: RenderedEntry[],
   messages: Message[],
   rawQuery: string,
-  checkBudget: () => void,
+  checkBudget: () => boolean,
 ): SearchHit[] {
   const regex = safeRegex(rawQuery);
   const hits: SearchHit[] = [];
@@ -114,7 +115,7 @@ function bm25Search(
   entries: RenderedEntry[],
   messages: Message[],
   terms: string[],
-  checkBudget: () => void,
+  checkBudget: () => boolean,
 ): SearchHit[] {
   // A document for the shared BM25 core: the searchable text plus the entry
   // and message text needed for the snippet.

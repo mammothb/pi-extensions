@@ -6,7 +6,10 @@ import { normalizeAliases } from "../src/lib/memory/aliases";
 import {
   type BenchFixture,
   benchConfigurations,
+  buildBenchCorpus,
+  DEFAULT_WEIGHTS,
   formatBenchReport,
+  rankQuery,
   runBench,
   scoreQuery,
 } from "../src/lib/memory/bench";
@@ -83,6 +86,37 @@ describe("scoreQuery", () => {
   });
 });
 
+describe("rankQuery", () => {
+  const corpus: BenchFixture = {
+    queries: [],
+    corpus: [
+      { id: "decision", text: "We chose postgres for the primary database." },
+      {
+        id: "oauth",
+        text: "We chose postgres for the primary database, with oauth for login.",
+      },
+      { id: "other", text: "The deploy pipeline runs on Fridays." },
+    ],
+  };
+
+  it("drops the documents that match a negated term", () => {
+    const hits = rankQuery(buildBenchCorpus(corpus), "lex: postgres -oauth", {
+      weights: DEFAULT_WEIGHTS,
+    });
+    // Both entries mention postgres; only one mentions oauth.
+    expect(hits).toContain("decision");
+    expect(hits).not.toContain("oauth");
+  });
+
+  it("keeps every match when the query has no negated term", () => {
+    const hits = rankQuery(buildBenchCorpus(corpus), "lex: postgres", {
+      weights: DEFAULT_WEIGHTS,
+    });
+    expect(hits).toContain("decision");
+    expect(hits).toContain("oauth");
+  });
+});
+
 describe("benchConfigurations", () => {
   it("derives one configuration per signal", () => {
     const configs = benchConfigurations({
@@ -112,6 +146,22 @@ describe("the bench fixture", () => {
       expect(types.has(type)).toBe(true);
     }
     expect(fixture.queries.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("expects exactly the entries that carry the queried tag", () => {
+    // A tag query must expect every entry with that tag — no unreachable
+    // expectation (one the ranker cannot select) and no missing one (a
+    // correct hit scored as irrelevant).
+    const texts = new Map(
+      fixture.corpus.map((entry) => [entry.id, entry.text.toLowerCase()]),
+    );
+    for (const query of fixture.queries.filter((q) => q.type === "tag")) {
+      const tag = `#${query.query.toLowerCase()}`;
+      const byTag = [...texts.entries()]
+        .filter(([, text]) => text.includes(tag))
+        .map(([id]) => id);
+      expect([...query.expected].sort()).toEqual(byTag.sort());
+    }
   });
 
   it("only expects entries that exist in the corpus", () => {

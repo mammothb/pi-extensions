@@ -1,4 +1,4 @@
-import { bm25Rank, type SearchDocument } from "../search/bm25";
+import { bm25Rank, type SearchDocument, safeRegex } from "../search/bm25";
 import type { CorpusDoc } from "./corpus";
 import {
   type AliasTable,
@@ -267,6 +267,29 @@ export function buildSignals(
  * the top of each list. Documents that only appear in promotion signals are
  * dropped — they matched nothing.
  */
+/**
+ * Drop the documents that match a negated term.
+ *
+ * `lex: decision -oauth` means "decision, but not oauth". The exclusion is a
+ * filter over the document *text*, not over the ranking, so it is applied
+ * after the fusion — and it lives here so the search tool and the benchmark
+ * cannot drift apart.
+ */
+export function filterNegated(
+  results: RankedDocument[],
+  query: ParsedQuery,
+): RankedDocument[] {
+  if (query.negated.length === 0) {
+    return results;
+  }
+  return results.filter(
+    (result) =>
+      !query.negated.some((term) =>
+        safeRegex(termPattern(term)).test(result.doc.text),
+      ),
+  );
+}
+
 export function fuse(signals: Signal[], ctx: RankContext): RankedDocument[] {
   const totals = new Map<string, number>();
   const traces = new Map<string, SignalContribution[]>();
@@ -274,7 +297,17 @@ export function fuse(signals: Signal[], ctx: RankContext): RankedDocument[] {
 
   for (const signal of signals) {
     const hits = signal.rank(ctx);
+    // One hit per identity. The store can hold the same body twice — a
+    // curated memory and a daily note, or the same note twice — and both
+    // copies share the docId (it is a hash of the text). The second copy
+    // would add another contribution to the same total and push the entry
+    // up the ranking for no reason.
+    const seen = new Set<string>();
     hits.forEach((hit, index) => {
+      if (seen.has(hit.docId)) {
+        return;
+      }
+      seen.add(hit.docId);
       const rank = index + 1;
       const contribution = signal.weight / (RRF_K + rank) + rankBonus(rank);
       totals.set(hit.docId, (totals.get(hit.docId) ?? 0) + contribution);
@@ -294,10 +327,14 @@ export function fuse(signals: Signal[], ctx: RankContext): RankedDocument[] {
   }
 
   const results: RankedDocument[] = [];
+  const emitted = new Set<string>();
   for (const doc of ctx.documents) {
-    if (!matched.has(doc.docId)) {
+    // One result per identity: the same docId twice in a page of hits is
+    // noise, and the agent would fetch the same entry twice.
+    if (!matched.has(doc.docId) || emitted.has(doc.docId)) {
       continue;
     }
+    emitted.add(doc.docId);
     results.push({
       doc,
       score: totals.get(doc.docId) ?? 0,

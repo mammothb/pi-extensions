@@ -247,8 +247,11 @@ export function expandAliases(terms: string[], aliases: AliasTable): string[] {
   const expanded = [...terms];
   for (const term of terms) {
     const key = term.toLowerCase();
-    const values = aliases[key];
-    if (!values) {
+    // Only the table's **own** keys: "constructor", "toString" and friends
+    // live on Object.prototype, and reading one would hand back a function
+    // where an array of synonyms is expected.
+    const values = Object.hasOwn(aliases, key) ? aliases[key] : undefined;
+    if (!Array.isArray(values)) {
       continue;
     }
     for (const value of values) {
