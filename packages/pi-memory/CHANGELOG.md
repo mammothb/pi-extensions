@@ -1,5 +1,68 @@
 # @mammothb/pi-memory
 
+## 1.3.0
+
+### Minor Changes
+
+- 343339b: Add the durable memory subsystem: a curated store of decisions, preferences
+  and conventions that survives across sessions and is injected into every
+  prompt.
+
+  - `mm_memory_write` stores a memory (curated entry or daily note) and can
+    supersede an earlier one with `supersedes`.
+  - `mm_memory_read`, `mm_memory_search` and `mm_memory_get` read the store
+    back; search fuses BM25 with tag, link, recency, kind and hypothetical
+    passage signals, and `explain` shows the per-signal score trace.
+  - `mm_memory_forget` hard-deletes by text match; `mm_memory_purge` removes
+    the superseded entries (preview without `confirm: true`).
+  - `mm_scratchpad` manages the open-items checklist, which is injected in
+    full.
+  - The injected block is a stable snapshot: it only changes when the store
+    changes outside the current session, so the prompt prefix never moves
+    mid-conversation. Changes from elsewhere are announced in a short notice.
+  - Superseding a memory moves its file aside (`<id>.superseded.md`) rather
+    than rewriting it, so the old fact stays on disk, leaves the prompt and
+    the search results, and comes back if the file is renamed again.
+  - `/mm-memory` reports the configuration, the store status and the size of
+    the injected block.
+  - Requires pi ≥ 1.8 — the prompt-section API is used unconditionally.
+
+### Patch Changes
+
+- f0b0380: Fix the TypeScript compact pipeline so it is byte-identical to the Rust
+  implementation it replaced, and pin that behaviour with tests.
+
+  - Tool one-liners keep their leading space (`* Read "a.ts"`), the `cd <dir> &&`
+    prefix is stripped, and repeated tool calls are merged again
+    (`* Read "a.ts" (#1, #2) x2`).
+  - Skill bodies no longer leak into the `[Session Goal]` section, and
+    `previousSummary` bullets are stripped consistently (including CRLF input).
+  - Malformed messages are dropped the way the Rust parser drops them, so the
+    `(#N)` line references count surviving messages instead of raw input
+    positions.
+  - Length limits (bash cap, query clip, goal/preference windows, the leading
+    scope-change slice) are measured in UTF-8 bytes, matching Rust — CJK and
+    emoji text no longer overflow the caps.
+  - New test suite: a 1:1 port of the 262 Rust `#[rstest]` cases, golden
+    replay of 377 responses captured from the Rust `mm pi` binary, and a
+    randomised differential fuzz layer.
+
+- 24db6f0: Add a summary-provider seam, freeze the summary contract, and degrade
+  gracefully when the `mm` binary is missing.
+
+  - `compile()` now goes through a `SummaryProvider` interface instead of
+    calling the binary directly, so a local (non-subprocess) implementation can
+    be dropped in later without touching callers.
+  - The provider wire/text contract is frozen in `summary-contract.ts` and
+    pinned by tests, including a golden summary fixture and a cross-language
+    check against the mm-cli recall note.
+  - When `mm` is not installed, the compaction hook notifies once and falls back
+    to pi core's own compaction; an explicit `/mm-compact` is cancelled with an
+    explanation instead of failing the session.
+  - Binary discovery no longer shells out to `which` (absent on Windows): it
+    resolves `MM_CLI_PATH` and `PATH` in-process, probes `PATHEXT` on Windows,
+    and matches case-insensitively there.
+
 ## 1.2.5
 
 ### Patch Changes
