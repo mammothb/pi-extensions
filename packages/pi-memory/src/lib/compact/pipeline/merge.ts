@@ -44,10 +44,10 @@ function briefOf(text: string): string {
 
 function parseSectionLines(text: string): string[] {
   return text
-    .split("\r?\n")
+    .split(/\r?\n/)
     .filter((l) => l.startsWith("- "))
     .filter((l) => !l.includes("<skill") && !l.includes("</skill"))
-    .map((l) => l.replace(/^(?:-)+/, ""));
+    .map((l) => l.replace(/^(?:- )+/, ""));
 }
 
 type FileCategory = "Modified" | "Created" | "Read";
@@ -60,7 +60,7 @@ function parseFileEntries(text: string): Map<FileCategory, Set<string>> {
     ["Read", "- Read: "],
   ];
 
-  for (const line of text.split("\r?\n")) {
+  for (const line of text.split(/\r?\n/)) {
     for (const [cat, prefix] of prefixes) {
       if (line.startsWith(prefix)) {
         let rest = line.slice(prefix.length);
