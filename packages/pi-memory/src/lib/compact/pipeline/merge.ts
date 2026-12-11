@@ -10,7 +10,7 @@ const SECTION_SEPARATOR = "\n\n---\n\n";
  * Extract a named section from summary text. Returns the full section
  * including the `[Header]` line, or empty if the section is absent.
  */
-function sectionOf(text: string, header: string): string {
+export function sectionOf(text: string, header: string): string {
   const tag = `[${header}]`;
   const start = text.indexOf(tag);
   if (start < 0) {
@@ -32,12 +32,12 @@ function sectionOf(text: string, header: string): string {
   return after.slice(0, end).trim();
 }
 
-function sectionBody(section: string): string {
+export function sectionBody(section: string): string {
   const idx = section.indexOf("\n");
   return idx >= 0 ? section.slice(idx + 1).trim() : "";
 }
 
-function briefOf(text: string): string {
+export function briefOf(text: string): string {
   const idx = text.indexOf(SECTION_SEPARATOR);
   return idx >= 0 ? text.slice(idx + SECTION_SEPARATOR.length).trim() : "";
 }
@@ -103,7 +103,7 @@ function formatFileSection(merged: Map<FileCategory, Set<string>>): string {
   return lines.length > 0 ? `[Files & Changes]\n${lines.join("\n")}` : "";
 }
 
-function mergeFileLines(prev: string, fresh: string): string {
+export function mergeFileLines(prev: string, fresh: string): string {
   const merged = parseFileEntries(sectionBody(prev));
   for (const [cat, paths] of parseFileEntries(sectionBody(fresh))) {
     if (!merged.has(cat)) {
@@ -124,7 +124,7 @@ function mergeFileLines(prev: string, fresh: string): string {
   return formatFileSection(merged);
 }
 
-function mergeHeaderSection(
+export function mergeHeaderSection(
   header: string,
   prev: string,
   fresh: string,
@@ -165,7 +165,7 @@ function mergeHeaderSection(
 /**
  * Concatenate previous and fresh brief transcripts.
  */
-function mergeBriefTranscript(prev: string, fresh: string): string {
+export function mergeBriefTranscript(prev: string, fresh: string): string {
   if (!prev && !fresh) {
     return "";
   }
@@ -182,7 +182,7 @@ function mergeBriefTranscript(prev: string, fresh: string): string {
  * Top-level merge: extract sections from both summaries, merge each, and
  * re-join with the separator.
  */
-function mergePrevious(prev: string, fresh: string): string {
+export function mergePrevious(prev: string, fresh: string): string {
   const headers: string[] = [];
   for (const header of HEADER_NAMES) {
     const merged = mergeHeaderSection(

@@ -21,7 +21,7 @@ function matches(tools: string[], name: string): boolean {
   return tools.some((t) => t === lower);
 }
 
-function extractPath(args: unknown): string | undefined {
+export function extractPath(args: unknown): string | undefined {
   if (!args || typeof args !== "object") {
     return undefined;
   }
@@ -34,7 +34,7 @@ function extractPath(args: unknown): string | undefined {
   }
 }
 
-function longestCommonDirPrefix(paths: string[]): string {
+export function longestCommonDirPrefix(paths: string[]): string {
   const abs = paths.filter((p) => p.startsWith("/"));
   if (abs.length < 2) {
     return "";

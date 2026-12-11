@@ -29,6 +29,11 @@ jobs:
               - 'crates/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
+            goldens:
+              - 'crates/mm-cli/**'
+              - 'packages/pi-memory/**'
+              - 'packages/pi-memory/test/pipeline/golden-cases.json'
+              - 'pnpm-lock.yaml'
   npm:
     name: npm
     needs: changes
@@ -41,3 +46,34 @@ jobs:
     if: ${{ contains(needs.changes.outputs.packages, 'cargo') }}
     uses: ./.github/workflows/reusable-ci-cargo.yml
     secrets: inherit
+  # Temporary: removed together with crates/mm-cli. While the Rust crate
+  # exists it is the oracle that produces the pipeline goldens, so a change
+  # to the Rust pipeline must regenerate them in the same PR.
+  goldens:
+    name: Golden freshness
+    needs: changes
+    if: ${{ contains(needs.changes.outputs.packages, 'goldens') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup - Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Setup - pnpm
+        run: corepack enable pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Setup - Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
+      - name: Build the Rust oracle
+        run: cargo build -p mm-cli --bin mm
+      - name: Regenerate goldens
+        run: pnpm --filter @mammothb/pi-memory gen:goldens
+      - name: Goldens are up to date
+        run: git diff --exit-code packages/pi-memory/test/pipeline/golden-expected.json
+      - name: Every Rust test has a TypeScript port
+        run: pnpm --filter @mammothb/pi-memory check:parity

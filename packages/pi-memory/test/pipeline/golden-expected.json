@@ -1,0 +1,4903 @@
+[
+  {
+    "name": "empty-messages",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 0,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "user-only",
+    "expected": {
+      "summary": "[Session Goal]\n- hello world\n\n---\n\n[user]\nhello world (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "tool-call-spacing",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: auth.ts\n\n---\n\n[assistant]\n* Read \"auth.ts\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "bash-cd-prefix",
+    "expected": {
+      "summary": "[user]\n$ cargo build (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "goal-skill-multiline",
+    "expected": {
+      "summary": "[Session Goal]\n- [skill: foo]\n- regular goal here\n\n---\n\n[user]\n[skill: foo] regular goal here (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 21
+      }
+    }
+  },
+  {
+    "name": "pref-201-char",
+    "expected": {
+      "summary": "[user]\nalways use xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "pref-7-char-second-block",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n\n[User Preferences]\n- style:x\n\n---\n\n[user]\nfix the login bug (#0)\nstyle:x (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "merge-dash-bullet",
+    "expected": {
+      "summary": "[Session Goal]\n- weird bullet\n- real goal\n- fresh goal line\n\n---\n\n[user]\nfresh goal line (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "image-block",
+    "expected": {
+      "summary": "[user]\n[image: image/png] (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "image-block-with-mime",
+    "expected": {
+      "summary": "[user]\n[image: image/jpeg] (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "toolcall-no-id",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "toolcall-empty-name",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "user-empty-content",
+    "expected": {
+      "summary": "[Session Goal]\n- real question\n\n---\n\n[user]\nreal question (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "bash-multibyte-cap",
+    "expected": {
+      "summary": "[user]\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "query-multibyte",
+    "expected": {
+      "summary": "[assistant]\n* Search \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "goal-multibyte-leading-slice",
+    "expected": {
+      "summary": "[Session Goal]\n- initial task\n\n---\n\n[user]\ninitial task (#0)\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ actually let's fix the login bug instead (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 78
+      }
+    }
+  },
+  {
+    "name": "goal-cjk-200",
+    "expected": {
+      "summary": "[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 200
+      }
+    }
+  },
+  {
+    "name": "goal-cjk-66",
+    "expected": {
+      "summary": "[Session Goal]\n- 修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修\n\n---\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 66
+      }
+    }
+  },
+  {
+    "name": "trunc-apostrophe-limit",
+    "expected": {
+      "summary": "[user]\ndon't word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254...(truncated) (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 603
+      }
+    }
+  },
+  {
+    "name": "trunc-accent-limit",
+    "expected": {
+      "summary": "[user]\ncafé word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254...(truncated) (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 602
+      }
+    }
+  },
+  {
+    "name": "trunc-emoji-limit",
+    "expected": {
+      "summary": "[user]\n🎉 word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254 word255...(truncated) (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 601
+      }
+    }
+  },
+  {
+    "name": "merge-crlf",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- fresh goal line\n\n---\n\n[user]\nfresh goal line (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "tool-dedup",
+    "expected": {
+      "summary": "[Files & Changes]\n- Created: a.rs\n- Modified: a.rs\n\n---\n\n[assistant]\n* Write \"a.rs\" (#0, #0) x2",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 2,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "tool-dedup-read",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: a.ts\n\n---\n\n[assistant]\n* Read \"a.ts\" (#0, #0, #0) x3",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 3,
+        "toolCalls": 3,
+        "toolResults": 0,
+        "tokenCount": 42
+      }
+    }
+  },
+  {
+    "name": "tool-cap-eight",
+    "expected": {
+      "summary": "[assistant]\n* (4 earlier tool-call entries omitted)\n* bash \"echo 4\" (#0)\n* bash \"echo 5\" (#0)\n* bash \"echo 6\" (#0)\n* bash \"echo 7\" (#0)\n* bash \"echo 8\" (#0)\n* bash \"echo 9\" (#0)\n* bash \"echo 10\" (#0)\n* bash \"echo 11\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 12,
+        "toolCalls": 12,
+        "toolResults": 0,
+        "tokenCount": 132
+      }
+    }
+  },
+  {
+    "name": "commit-pi-format",
+    "expected": {
+      "summary": "[Commits]\n- a1b2c3d: fix bug\n\n---\n\n[user]\n$ git commit -m \"fix bug\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 23
+      }
+    }
+  },
+  {
+    "name": "commit-claude-format",
+    "expected": {
+      "summary": "[Commits]\n- a1b2c3d: fix bug\n\n---\n\n[assistant]\n* Bash \"git commit -m \"fix bug\"\" (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 34
+      }
+    }
+  },
+  {
+    "name": "recall-note-passthrough",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- fresh goal line\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[user]\nfresh goal line (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "system-role-ignored",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n\n---\n\n[user]\nfix the login bug (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "unknown-role-ignored",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n\n---\n\n[user]\nfix the login bug (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "thinking-dropped",
+    "expected": {
+      "summary": "[assistant]\nhere is the answer (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "unknown-block-type",
+    "expected": {
+      "summary": "[Session Goal]\n- actual text\n\n---\n\n[user]\nactual text (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "null-content",
+    "expected": {
+      "summary": "[Session Goal]\n- real question\n\n---\n\n[user]\nreal question (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "missing-role",
+    "expected": {
+      "summary": "[Session Goal]\n- real question\n\n---\n\n[user]\nreal question (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "empty-role",
+    "expected": {
+      "summary": "[Session Goal]\n- real question\n\n---\n\n[user]\nreal question (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "previous-summary-empty-string",
+    "expected": {
+      "summary": "[user]\nhello (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 1
+      }
+    }
+  },
+  {
+    "name": "merge-files-and-changes",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts\n- Read: b.ts\n\n---\n\n[assistant]\n* Edit \"a.ts\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "random-1-0",
+    "expected": {
+      "summary": "[user]\n```rust function x() {} ``` (#0)\nfile:///home/user/config.toml (#1)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 37
+      }
+    }
+  },
+  {
+    "name": "random-1-1",
+    "expected": {
+      "summary": "[Session Goal]\n- what time is it?\n\n[Files & Changes]\n- Modified: lib.rs\n- Read: src/main.rs\n\n---\n\n[assistant]\n* edit \"lib.rs\" (#0)\n\n[user]\nwhat time is it? (#1)\n\n[assistant]\n* read \"src/main.rs\" (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 35
+      }
+    }
+  },
+  {
+    "name": "random-1-2",
+    "expected": {
+      "summary": "[Session Goal]\n- I prefer tabs over spaces\n\n---\n\n[user]\nI prefer tabs over spaces (#0)\n\n[assistant]\n🎉 done (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "random-1-3",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: README.md\n\n---\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n\n[assistant]\n* view \"README.md\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 134
+      }
+    }
+  },
+  {
+    "name": "random-1-4",
+    "expected": {
+      "summary": "[Session Goal]\n- stop the old plan and switch to a new one\n\n---\n\n[user]\nstop the old plan and switch to a new one (#1)\nOutput: - item 1 (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "random-1-5",
+    "expected": {
+      "summary": "[Session Goal]\n- café au lait please\n\n[Files & Changes]\n- Modified: src/lib.rs\n\n[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold\n\n[user]\ncafé au lait please (#0)\n\n[assistant]\n* Edit \"src/lib.rs\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 21
+      }
+    }
+  },
+  {
+    "name": "random-1-6",
+    "expected": {
+      "summary": "[Session Goal]\n- I prefer tabs over spaces\n\n---\n\n[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)\n\n[assistant]\n```ts const x = 1; ``` (#2)\nI prefer tabs over spaces (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 339
+      }
+    }
+  },
+  {
+    "name": "random-1-7",
+    "expected": {
+      "summary": "[Session Goal]\n- <skill name=\"foo\">body</skill>\n- real goal",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-1-8",
+    "expected": {
+      "summary": "[Session Goal]\n- [skill: foo]\n\n---\n\n[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)\n[skill: foo] (#1)\n[skill: foo] (#2)\n\n[assistant]\n🎉 done (#3)\n* Search \"auth\" (#4)\nworking on it (#5)\n* Glob \"lib.rs\" (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 7,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 355
+      }
+    }
+  },
+  {
+    "name": "random-1-9",
+    "expected": {
+      "summary": "[Session Goal]\n- what time is it?\n- [Scope change]\n- change of plan: use a different queue\n\n[Commits]\n- update stuff\n\n[User Preferences]\n- always use gitmoji for commits\n\n---\n\n[user]\nwhat time is it? (#0)\n$ git commit --amend -m \"update stuff\" (#1)\nalways use gitmoji for commits (#2)\n\n[assistant]\n```ts const x = 1; ``` (#3)\n\n[user]\n$ cargo build (#4)\nchange of plan: use a different queue (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 70
+      }
+    }
+  },
+  {
+    "name": "random-1-10",
+    "expected": {
+      "summary": "[Session Goal]\n- weird bullet\n- real goal\n- add dark mode support to the settings page\n\n[Files & Changes]\n- Read: new.rs\n\n---\n\n[user]\nold\n\n[user]\nadd dark mode support to the settings page (#0)\n\n[assistant]\nworking on it (#2)\n* read_file \"new.rs\" (#2)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 27
+      }
+    }
+  },
+  {
+    "name": "random-1-11",
+    "expected": {
+      "summary": "[assistant]\n* Glob \"**/*.ts\" (#0)\nworking on it (#2)\n* SomeTool \"new.rs\" (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 30
+      }
+    }
+  },
+  {
+    "name": "random-1-12",
+    "expected": {
+      "summary": "[Session Goal]\r\n- old goal\r\n\r\n---\r\n\r\n[user]\r\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-1-13",
+    "expected": {
+      "summary": "[Session Goal]\n- now I want to rewrite the parser entirely\n\n---\n\n[user]\nnow I want to rewrite the parser entirely (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 8
+      }
+    }
+  },
+  {
+    "name": "random-1-14",
+    "expected": {
+      "summary": "[Session Goal]\n- new task: migrate the database\n\n---\n\n[user]\nnew task: migrate the database (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 6
+      }
+    }
+  },
+  {
+    "name": "random-1-15",
+    "expected": {
+      "summary": "[user]\n$ find . (#0)\nyes (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-1-16",
+    "expected": {
+      "summary": "[user]\nOutput: - item 1 (#0)\n$ find . (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 26
+      }
+    }
+  },
+  {
+    "name": "random-1-17",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n---\n\n[user]\n$ cargo build (#0)\ndon't stop believing now (#1)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#2)\nconst x = 42; (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 218
+      }
+    }
+  },
+  {
+    "name": "random-1-18",
+    "expected": {
+      "summary": "[Session Goal]\n- should we use tabs?\n\n---\n\n[user]\nshould we use tabs? (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "random-1-19",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 11
+      }
+    }
+  },
+  {
+    "name": "random-1-20",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: auth.ts\n\n---\n\n[assistant]\nworking on it (#0)\n* bash (#0)\n* Bash \"cargo build\" (#1)\n\n[user]\nFor each issue: Read the issue in full (#2)\n\n[assistant]\n* Read \"auth.ts\" (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 3,
+        "toolResults": 0,
+        "tokenCount": 49
+      }
+    }
+  },
+  {
+    "name": "random-1-21",
+    "expected": {
+      "summary": "[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n$ ls -la (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 203
+      }
+    }
+  },
+  {
+    "name": "random-1-22",
+    "expected": {
+      "summary": "[Session Goal]\n- never push to main branch\n\n[Files & Changes]\n- Read: a.rs\n\n---\n\n[user]\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#0)\n\n[assistant]\nworking on it (#1)\n* Read \"a.rs\" (#1)\n* Search \"auth\" (#2)\n\n[user]\nnever push to main branch (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 55
+      }
+    }
+  },
+  {
+    "name": "random-1-23",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: README.md\n\n---\n\n[user]\nRead the issue in full with comments and linked PRs (#0)\n\n[assistant]\n* SomeTool (#1)\n* view \"README.md\" (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 32
+      }
+    }
+  },
+  {
+    "name": "random-1-24",
+    "expected": {
+      "summary": "[Session Goal]\n- before  after\n- [Scope change]\n- change of plan: use a different queue\n\n---\n\n[user]\nbefore after (#0)\ndon't stop believing now (#2)\nchange of plan: use a different queue (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 26
+      }
+    }
+  },
+  {
+    "name": "random-1-25",
+    "expected": {
+      "summary": "[Session Goal]\n- what time is it?\n\n[Files & Changes]\n- Modified: lib.rs\n\n[Commits]\n- a1b2c3d: add feature\n\n[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold\n\n[user]\n$ git commit -m 'add feature' (#0)\nwhat time is it? (#1)\nfile:///home/user/config.toml (#2)\n\n[assistant]\n* edit \"lib.rs\" (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 59
+      }
+    }
+  },
+  {
+    "name": "random-1-26",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n[Files & Changes]\n- Read: auth.ts\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[assistant]\n* Read \"auth.ts\" (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "random-1-27",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: a.rs\n\n---\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n\n[assistant]\n* bash \"cargo build\" (#1)\n* read_file \"a.rs\" (#2)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 1,
+        "tokenCount": 235
+      }
+    }
+  },
+  {
+    "name": "random-1-28",
+    "expected": {
+      "summary": "[Commits]\n- fix bug\n\n---\n\n[user]\n$ git commit -m \"fix bug\" (#0)\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 11
+      }
+    }
+  },
+  {
+    "name": "random-1-29",
+    "expected": {
+      "summary": "[Session Goal]\n- always use gitmoji for commits\n\n---\n\n[user]\nOutput: - item 1 (#0)\nalways use gitmoji for commits (#2)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#3)\nwaiting for the build to finish (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 326
+      }
+    }
+  },
+  {
+    "name": "random-1-30",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 23
+      }
+    }
+  },
+  {
+    "name": "random-1-31",
+    "expected": {
+      "summary": "[user]\n$ npm test (#1)\n\n[assistant]\nthe issue is in middleware. (#3)\n\n[user]\nRead the issue in full with comments and linked PRs (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 44
+      }
+    }
+  },
+  {
+    "name": "random-1-32",
+    "expected": {
+      "summary": "[Commits]\n- a1b2c3d: add feature\n\n---\n\n[user]\nconst x = 42; (#0)\n\n[assistant]\n* Bash \"cargo build\" (#1)\n\n[user]\n$ git commit -m 'add feature' (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 39
+      }
+    }
+  },
+  {
+    "name": "random-1-33",
+    "expected": {
+      "summary": "[Session Goal]\n- - weird bullet\n- real goal\n\n[Files & Changes]\n- Read: auth.ts\n\n---\n\n[user]\nold\n\n[assistant]\n* Read \"auth.ts\" (#0)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 164
+      }
+    }
+  },
+  {
+    "name": "random-1-34",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n[Commits]\n- update stuff\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[assistant]\nI need to check the logs. (#0)\n\n[user]\n$ git commit --amend -m \"update stuff\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 20
+      }
+    }
+  },
+  {
+    "name": "random-1-35",
+    "expected": {
+      "summary": "[Session Goal]\n- add tests\n\n---\n\n[user]\nadd tests (#0)\nwhat time is it? (#1)\n\n[assistant]\n🎉 done (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 9
+      }
+    }
+  },
+  {
+    "name": "random-1-36",
+    "expected": {
+      "summary": "[Commits]\n- add feature\n\n---\n\n[assistant]\nwaiting for the build to finish (#0)\n\n[user]\nfile:///home/user/config.toml (#1)\n$ git commit -m 'add feature' (#2)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 226
+      }
+    }
+  },
+  {
+    "name": "random-1-37",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: a.rs\n\n---\n\n[assistant]\n* read_file \"a.rs\" (#0)\nworking on it (#2)\n* view \"a.rs\" (#2)\n\n[user]\n$ cargo build (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 40
+      }
+    }
+  },
+  {
+    "name": "random-1-38",
+    "expected": {
+      "summary": "[assistant]\n* Bash \"build project\" (#0)\n\n[user]\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "random-1-39",
+    "expected": {
+      "summary": "[Commits]\n- a1b2c3d: fix bug\n\n---\n\n[assistant]\n* Bash \"cargo build\" (#0)\nworking on it (#1)\n\n[user]\nOutput: - item 1 (#3)\n$ git commit -m \"fix bug\" (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 57
+      }
+    }
+  },
+  {
+    "name": "random-1-40",
+    "expected": {
+      "summary": "[Session Goal]\n- style: functional\n\n---\n\n[user]\nstyle: functional (#1)\n\n[assistant]\n🎉 done (#2)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#3)\n```ts const x = 1; ``` (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 167
+      }
+    }
+  },
+  {
+    "name": "random-1-41",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n- should we use tabs?\n\n[Files & Changes]\n- Read: src/main.rs\n\n---\n\n[user]\nold work (#0)\n\n[user]\nOutput: - item 1 (#0)\nshould we use tabs? (#1)\n\n[assistant]\n* read \"src/main.rs\" (#2)\nwaiting for the build to finish (#3)\n\n[user]\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 99
+      }
+    }
+  },
+  {
+    "name": "random-1-42",
+    "expected": {
+      "summary": "[assistant]\nthe fix is to validate the token before the query (#0)\n* SomeTool \"x.ts\" (#1)\n\n[user]\n$ find . (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 30
+      }
+    }
+  },
+  {
+    "name": "random-1-43",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#1)\n* bash \"new.rs\" (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "random-1-44",
+    "expected": {
+      "summary": "[Session Goal]\n- café au lait please\n\n[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: auth.ts, c.ts\n\n[Commits]\n- update stuff\n\n---\n\n[user]\nold\n\n[assistant]\nworking on it (#0)\n* view \"auth.ts\" (#0)\n\n[user]\n$ git commit --amend -m \"update stuff\" (#1)\ncafé au lait please (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 33
+      }
+    }
+  },
+  {
+    "name": "random-1-45",
+    "expected": {
+      "summary": "[user]\n$ git status (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 11
+      }
+    }
+  },
+  {
+    "name": "random-1-46",
+    "expected": {
+      "summary": "[user]\n$ find . (#0)\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ (#1)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 373
+      }
+    }
+  },
+  {
+    "name": "random-1-47",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-1-48",
+    "expected": {
+      "summary": "[Session Goal]\n- style: functional\n\n[Files & Changes]\n- Modified: lib.rs\n\n---\n\n[user]\nstyle: functional (#0)\n[skill: a] middle [skill: b] (#1)\n\n[assistant]\n* edit \"lib.rs\" (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 44
+      }
+    }
+  },
+  {
+    "name": "random-1-49",
+    "expected": {
+      "summary": "[assistant]\nthe issue is in middleware. (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 8
+      }
+    }
+  },
+  {
+    "name": "random-1-50",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 9
+      }
+    }
+  },
+  {
+    "name": "random-1-51",
+    "expected": {
+      "summary": "[Session Goal]\n- never push to main branch\n\n---\n\n[user]\nnever push to main branch (#1)\n[skill: foo] (#2)\n\n[assistant]\nworking on it (#3)\n* Glob (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 32
+      }
+    }
+  },
+  {
+    "name": "random-1-52",
+    "expected": {
+      "summary": "[assistant]\n* Bash \"build project\" (#0)\n\n[user]\n$ git status (#1)\n\n[assistant]\nthe fix is to validate the token before the query (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 23
+      }
+    }
+  },
+  {
+    "name": "random-1-53",
+    "expected": {
+      "summary": "[Session Goal]\n- Hmm, let me check the logs before answering.\n- [Scope change]\n- implement password reset too\n\n[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold\n\n[user]\nHmm, let me check the logs before answering. (#0)\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#2)\nimplement password reset too (#3)\nfunction foo() { return 42; } (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 325
+      }
+    }
+  },
+  {
+    "name": "random-1-54",
+    "expected": {
+      "summary": "[user]\nAnalyze and propose a plan (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "random-1-55",
+    "expected": {
+      "summary": "[user]\n$ cargo build (#0)\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 25
+      }
+    }
+  },
+  {
+    "name": "random-1-56",
+    "expected": {
+      "summary": "[Session Goal]\n- Hmm, let me check the logs before answering.\n\n---\n\n[user]\nHmm, let me check the logs before answering. (#0)\nyes (#1)\n\n[assistant]\n* Search \"auth\" (#2)\n\n[user]\nIf Task/context is provided, use it (#3)\n$ git status (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 47
+      }
+    }
+  },
+  {
+    "name": "random-1-57",
+    "expected": {
+      "summary": "[user]\n$ echo hello (#0)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "random-1-58",
+    "expected": {
+      "summary": "[Session Goal]\n- [skill: a]\n\n[Files & Changes]\n- Created: new.rs\n- Modified: new.rs\n\n---\n\n[user]\n[skill: a] middle [skill: b] (#0)\n\n[assistant]\n* write \"new.rs\" (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 39
+      }
+    }
+  },
+  {
+    "name": "random-1-59",
+    "expected": {
+      "summary": "[Session Goal]\n- 🎉 celebrate the release\n\n---\n\n[user]\n$ ls -la (#0)\n🎉 celebrate the release (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "random-1-60",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- [skill: a]\n\n[Files & Changes]\n- Created: new.rs\n- Modified: new.rs\n\n---\n\n[assistant]\n* SomeTool \"x.ts\" (#0)\n* write \"new.rs\" (#2)\nI found the root cause. (#3)\n\n[user]\n[skill: a] middle [skill: b] (#4)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 1,
+        "tokenCount": 269
+      }
+    }
+  },
+  {
+    "name": "random-1-61",
+    "expected": {
+      "summary": "[Session Goal]\n- [skill: foo]\n- regular goal here\n\n---\n\n[assistant]\nworking on it (#0)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#1)\n\n[user]\n[skill: foo] regular goal here (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 174
+      }
+    }
+  },
+  {
+    "name": "random-1-62",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: src/lib.rs\n- Read: auth.ts\n\n---\n\n[assistant]\n* Edit \"src/lib.rs\" (#0)\n* Read \"auth.ts\" (#1)\n\n[user]\nfile:///home/user/config.toml (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 42
+      }
+    }
+  },
+  {
+    "name": "random-1-63",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-1-64",
+    "expected": {
+      "summary": "[Session Goal]\n- let's refactor the whole pipeline today\n\n[Files & Changes]\n- Read: README.md\n\n---\n\n[user]\nlet's refactor the whole pipeline today (#0)\n\n[assistant]\n* view \"README.md\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "random-1-65",
+    "expected": {
+      "summary": "[assistant]\nI need to check the logs. (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 9
+      }
+    }
+  },
+  {
+    "name": "random-1-66",
+    "expected": {
+      "summary": "[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 301
+      }
+    }
+  },
+  {
+    "name": "random-1-67",
+    "expected": {
+      "summary": "[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "random-1-68",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 27
+      }
+    }
+  },
+  {
+    "name": "random-1-69",
+    "expected": {
+      "summary": "[user]\n$ npm test (#0)\nhttp://example.com (#1)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#2)\n\n[assistant]\nLet me look at the auth module. (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 150
+      }
+    }
+  },
+  {
+    "name": "random-1-70",
+    "expected": {
+      "summary": "[Session Goal]\n- Hmm, let me check the logs before answering.\n\n[Files & Changes]\n- Modified: src/main.rs\n\n---\n\n[assistant]\n* MultiEdit \"src/main.rs\" (#1)\n\n[user]\nHmm, let me check the logs before answering. (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 36
+      }
+    }
+  },
+  {
+    "name": "random-1-71",
+    "expected": {
+      "summary": "[Session Goal]\n- change of plan: use a different queue\n\n[Files & Changes]\n- Read: README.md\n\n---\n\n[user]\nchange of plan: use a different queue (#0)\n\n[assistant]\n* view \"README.md\" (#1)\n\n[user]\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#2)\n\n[assistant]\n```ts const x = 1; ``` (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 39
+      }
+    }
+  },
+  {
+    "name": "random-1-72",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n* Read (#0)\nI found the root cause. (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-1-73",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: new.rs\n\n[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold\n\n[assistant]\nworking on it (#0)\n* view \"new.rs\" (#0)\n\n[user]\n$ ls -la (#1)\n\n[assistant]\n```ts const x = 1; ``` (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 47
+      }
+    }
+  },
+  {
+    "name": "random-1-74",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n---\n\n[user]\ndon't stop believing now (#0)\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 306
+      }
+    }
+  },
+  {
+    "name": "random-1-75",
+    "expected": {
+      "summary": "[Session Goal]\n- [skill: foo]\n- regular goal here\n\n[Files & Changes]\n- Created: x.ts\n- Modified: x.ts\n\n[Commits]\n- fix bug\n\n---\n\n[assistant]\nI need to check the logs. (#0)\n\n[user]\n[skill: foo] regular goal here (#1)\n\n[assistant]\nworking on it (#2)\n* write \"x.ts\" (#2)\n\n[user]\n$ git commit -m \"fix bug\" (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 64
+      }
+    }
+  },
+  {
+    "name": "random-1-76",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: auth.ts\n\n---\n\n[user]\n$ echo hello (#0)\n\n[assistant]\nworking on it (#1)\n* Bash \"new.rs\" (#1)\n\n[user]\nthanks (#3)\n\n[assistant]\n* Read \"auth.ts\" (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 43
+      }
+    }
+  },
+  {
+    "name": "random-1-77",
+    "expected": {
+      "summary": "[Session Goal]\n- café au lait please\n\n---\n\n[assistant]\n* Glob \"**/*.ts\" (#0)\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#1)\ncafé au lait please (#2)\n$ npm test (#3)\nIf Task/context is provided, use it (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 163
+      }
+    }
+  },
+  {
+    "name": "random-1-78",
+    "expected": {
+      "summary": "[Session Goal]\n- should we use tabs?\n\n[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold\n\n[user]\n$ ls -la (#0)\nfile:///home/user/config.toml (#1)\nshould we use tabs? (#2)\n\n[assistant]\nI found the root cause. (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 37
+      }
+    }
+  },
+  {
+    "name": "random-1-79",
+    "expected": {
+      "summary": "[assistant]\n```ts const x = 1; ``` (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "random-1-80",
+    "expected": {
+      "summary": "[assistant]\nLet me look at the auth module. (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 8
+      }
+    }
+  },
+  {
+    "name": "random-1-81",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 162
+      }
+    }
+  },
+  {
+    "name": "random-1-82",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n\n[user]\nRead the issue in full with comments and linked PRs (#2)\n/src/main.rs (#3)\n\n[assistant]\nworking on it (#4)\n\n[user]\nRead the issue in full with comments and linked PRs (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 42
+      }
+    }
+  },
+  {
+    "name": "random-1-83",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: src/lib.rs\n- Read: a.rs\n\n[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold\n\n[assistant]\nLet me look at the auth module. (#0)\n* read_file \"a.rs\" (#1)\n* Edit \"src/lib.rs\" (#2)\n\n[user]\n├── src/main.rs (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 48
+      }
+    }
+  },
+  {
+    "name": "random-1-84",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#1)\n* Bash \"cargo build\" (#1)\nthe fix is to validate the token before the query (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 39
+      }
+    }
+  },
+  {
+    "name": "random-1-85",
+    "expected": {
+      "summary": "[Session Goal]\n- forget that, we ship on friday\n\n[Files & Changes]\n- Read: a.rs\n\n---\n\n[assistant]\nworking on it (#0)\n* read_file (#0)\nworking on it (#1)\n* SomeTool \"src/lib.rs\" (#1)\n\n[user]\nforget that, we ship on friday (#2)\n\n[assistant]\n* read_file \"a.rs\" (#3)\n* Search \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...\" (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 7,
+        "toolCalls": 4,
+        "toolResults": 0,
+        "tokenCount": 69
+      }
+    }
+  },
+  {
+    "name": "random-1-86",
+    "expected": {
+      "summary": "[Session Goal]\n- actually, implement dark mode instead\n\n---\n\n[user]\nactually, implement dark mode instead (#0)\n\n[assistant]\n* Bash \"npm test\" (#1)\nthe fix is to validate the token before the query (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 31
+      }
+    }
+  },
+  {
+    "name": "random-1-87",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 21
+      }
+    }
+  },
+  {
+    "name": "random-1-88",
+    "expected": {
+      "summary": "[Session Goal]\n- new task: migrate the database\n- [Scope change]\n- now I want to rewrite the parser entirely\n\n[Files & Changes]\n- Modified: src/lib.rs\n\n---\n\n[assistant]\nworking on it (#0)\n* view (#0)\n\n[user]\n$ cargo build (#1)\n\n[assistant]\n* Glob \"**/*.ts\" (#2)\n* Edit \"src/lib.rs\" (#3)\n\n[user]\nnew task: migrate the database (#4)\nnow I want to rewrite the parser entirely (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 7,
+        "toolCalls": 3,
+        "toolResults": 0,
+        "tokenCount": 86
+      }
+    }
+  },
+  {
+    "name": "random-1-89",
+    "expected": {
+      "summary": "[Session Goal]\n- <skill name=\"foo\">body</skill>\n- real goal",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-1-90",
+    "expected": {
+      "summary": "[assistant]\n* bash \"cargo build\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-1-91",
+    "expected": {
+      "summary": "[Session Goal]\n- - weird bullet\n- real goal\n\n[Files & Changes]\n- Modified: lib.rs\n\n---\n\n[user]\nold\n\n[assistant]\n* edit \"lib.rs\" (#0)\nworking on it (#1)\n🎉 done (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-1-92",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "random-1-93",
+    "expected": {
+      "summary": "[Session Goal]\n- Hmm, let me check the logs before answering.\n\n[Commits]\n- a1b2c3d: fix bug\n\n---\n\n[assistant]\nthe issue is in middleware. (#0)\n\n[user]\n$ git commit -m \"fix bug\" (#1)\n\n[assistant]\nworking on it (#2)\n\n[user]\nHmm, let me check the logs before answering. (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 37
+      }
+    }
+  },
+  {
+    "name": "random-1-94",
+    "expected": {
+      "summary": "[assistant]\nLet me look at the auth module. (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 2,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "random-1-95",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- add dark mode support to the settings page\n\n[Files & Changes]\n- Modified: new.rs\n\n---\n\n[assistant]\nI need to check the logs. (#0)\nworking on it (#1)\n* MultiEdit \"new.rs\" (#1)\n\n[user]\nadd dark mode support to the settings page (#2)\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#3)\n\n[assistant]\nI need to check the logs. (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 341
+      }
+    }
+  },
+  {
+    "name": "random-1-96",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n* read_file \"x\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "random-1-97",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: src/main.rs\n\n---\n\n[user]\n```rust function x() {} ``` (#0)\n$ cargo build (#2)\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#3)\n\n[assistant]\n* MultiEdit \"src/main.rs\" (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 345
+      }
+    }
+  },
+  {
+    "name": "random-1-98",
+    "expected": {
+      "summary": "[Session Goal]\n- don't want linting in this project\n\n[Commits]\n- update stuff\n\n---\n\n[user]\n$ git commit --amend -m \"update stuff\" (#0)\ndon't want linting in this project (#1)\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#2)\n\n[assistant]\nworking on it (#3)\n* MultiEdit \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...\" (#3)\nthe fix is to validate the token before the query (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 7,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 356
+      }
+    }
+  },
+  {
+    "name": "random-1-99",
+    "expected": {
+      "summary": "[user]\n/src/main.rs (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 36
+      }
+    }
+  },
+  {
+    "name": "random-1-100",
+    "expected": {
+      "summary": "[user]\n├── src/main.rs (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 2,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "random-1-101",
+    "expected": {
+      "summary": "[assistant]\nI need to check the logs. (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-1-102",
+    "expected": {
+      "summary": "[Session Goal]\r\n- old goal\r\n\r\n---\r\n\r\n[user]\r\nold",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 25
+      }
+    }
+  },
+  {
+    "name": "random-1-103",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-1-104",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "random-1-105",
+    "expected": {
+      "summary": "[Session Goal]\n- continue from where you left off.\n\n---\n\n[user]\nRead the issue in full with comments and linked PRs (#0)\n\n[assistant]\nthe issue is in middleware. (#1)\n\n[user]\ncontinue from where you left off. (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 25
+      }
+    }
+  },
+  {
+    "name": "random-1-106",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#1)\n* SomeTool \"new.rs\" (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "random-1-107",
+    "expected": {
+      "summary": "[Session Goal]\n- don't want linting in this project\n- [Scope change]\n- let's refactor the whole pipeline today\n\n---\n\n[user]\nhttp://example.com (#0)\ndon't want linting in this project (#1)\nlet's refactor the whole pipeline today (#3)\n\n[assistant]\nI need to check the logs. (#4)\n\n[user]\n$ echo hello (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 46
+      }
+    }
+  },
+  {
+    "name": "random-1-108",
+    "expected": {
+      "summary": "[assistant]\n* Bash \"build project\" (#0)\n* Bash \"npm test\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 26
+      }
+    }
+  },
+  {
+    "name": "random-1-109",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n- stop the old plan and switch to a new one\n\n[Commits]\n- a1b2c3d: fix bug\n\n---\n\n[user]\nold work (#0)\n\n[assistant]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n\n[user]\n$ git commit -m \"fix bug\" (#2)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#3)\nstop the old plan and switch to a new one (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 388
+      }
+    }
+  },
+  {
+    "name": "random-1-110",
+    "expected": {
+      "summary": "[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 120
+      }
+    }
+  },
+  {
+    "name": "random-1-111",
+    "expected": {
+      "summary": "[assistant]\nwaiting for the build to finish (#0)\n\n[user]\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 34
+      }
+    }
+  },
+  {
+    "name": "random-1-112",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- fix the login bug\n\n---\n\n[user]\nfix the login bug (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "random-1-113",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 150
+      }
+    }
+  },
+  {
+    "name": "random-1-114",
+    "expected": {
+      "summary": "[Session Goal]\n- style: functional\n\n---\n\n[assistant]\n```ts const x = 1; ``` (#0)\n```ts const x = 1; ``` (#1)\n* SomeTool (#2)\n\n[user]\nstyle: functional (#3)\n\n[assistant]\nworking on it (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 38
+      }
+    }
+  },
+  {
+    "name": "random-1-115",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-1-116",
+    "expected": {
+      "summary": "[Session Goal]\n- continue from where you left off.\n\n---\n\n[assistant]\n```ts const x = 1; ``` (#0)\n* Bash \"cargo build\" (#1)\n* Search \"auth\" (#2)\n\n[user]\ncontinue from where you left off. (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 2,
+        "tokenCount": 53
+      }
+    }
+  },
+  {
+    "name": "random-1-117",
+    "expected": {
+      "summary": "[Session Goal]\n- real goal\n- [skill: a]\n\n---\n\n[user]\n[skill: a] middle [skill: b] (#0)\n\n[assistant]\nwaiting for the build to finish (#1)\n\n[user]\n[skill: a] middle [skill: b] (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 60
+      }
+    }
+  },
+  {
+    "name": "random-1-118",
+    "expected": {
+      "summary": "[assistant]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 150
+      }
+    }
+  },
+  {
+    "name": "random-1-119",
+    "expected": {
+      "summary": "[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)\nwaiting for the build to finish (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 2,
+        "tokenCount": 328
+      }
+    }
+  },
+  {
+    "name": "random-2-0",
+    "expected": {
+      "summary": "[Session Goal]\n- now I want to rewrite the parser entirely\n- [Scope change]\n- actually, implement dark mode instead\n\n---\n\n[assistant]\nI need to check the logs. (#0)\n* Bash \"cargo build\" (#2)\n\n[user]\nnow I want to rewrite the parser entirely (#3)\nactually, implement dark mode instead (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 34
+      }
+    }
+  },
+  {
+    "name": "random-2-1",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n- don't want linting in this project\n\n---\n\n[user]\nold work (#0)\n\n[user]\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ (#0)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)\n\n[user]\ndon't want linting in this project (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 375
+      }
+    }
+  },
+  {
+    "name": "random-2-2",
+    "expected": {
+      "summary": "[Session Goal]\n- implement password reset too\n\n[Files & Changes]\n- Modified: src/lib.rs\n\n---\n\n[assistant]\n* SomeTool \"x.ts\" (#0)\n\n[user]\nimplement password reset too (#1)\n\n[assistant]\nLet me look at the auth module. (#2)\n* Edit \"src/lib.rs\" (#3)\n\n[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 340
+      }
+    }
+  },
+  {
+    "name": "random-2-3",
+    "expected": {
+      "summary": "[Session Goal]\n- real goal\n- now I want to rewrite the parser entirely\n\n---\n\n[user]\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ (#0)\nnow I want to rewrite the parser entirely (#1)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 375
+      }
+    }
+  },
+  {
+    "name": "random-2-4",
+    "expected": {
+      "summary": "[Session Goal]\n- Hmm, let me check the logs before answering.\n\n---\n\n[assistant]\nworking on it (#0)\n* Search \"auth.ts\" (#0)\nworking on it (#1)\n* Search (#1)\nwaiting for the build to finish (#2)\n\n[user]\nHmm, let me check the logs before answering. (#3)\n\n[assistant]\nthe fix is to validate the token before the query (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 7,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 56
+      }
+    }
+  },
+  {
+    "name": "random-2-5",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: auth.ts\n\n---\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n$ git status (#1)\nAnalyze and propose a plan (#2)\n\n[assistant]\n* Read \"auth.ts\" (#3)\nworking on it (#4)\n* view (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 249
+      }
+    }
+  },
+  {
+    "name": "random-2-6",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n---\n\n[assistant]\nworking on it (#0)\n\n[user]\ndon't stop believing now (#1)\ncafé au lait please (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "random-2-7",
+    "expected": {
+      "summary": "[user]\nOutput: - item 1 (#0)\n$ cargo build (#1)\n/src/main.rs (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 20
+      }
+    }
+  },
+  {
+    "name": "random-2-8",
+    "expected": {
+      "summary": "[assistant]\n* Bash \"npm test\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "random-2-9",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: src/main.rs\n\n---\n\n[assistant]\n* read \"src/main.rs\" (#0)\nthe issue is in middleware. (#1)\n* Bash \"build project\" (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 35
+      }
+    }
+  },
+  {
+    "name": "random-2-10",
+    "expected": {
+      "summary": "[Session Goal]\r\n- old goal\r\n\r\n---\r\n\r\n[user]\r\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "random-2-11",
+    "expected": {
+      "summary": "[Session Goal]\n- new task: migrate the database\n\n---\n\n[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)\nnew task: migrate the database (#1)\n\n[assistant]\nI need to check the logs. (#2)\nwaiting for the build to finish (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 323
+      }
+    }
+  },
+  {
+    "name": "random-2-12",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 24
+      }
+    }
+  },
+  {
+    "name": "random-2-13",
+    "expected": {
+      "summary": "[Session Goal]\n- always use gitmoji for commits\n\n---\n\n[user]\nalways use gitmoji for commits (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "random-2-14",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: a.rs\n\n---\n\n[assistant]\n* read_file \"a.rs\" (#0)\nworking on it (#1)\n* SomeTool (#1)\nworking on it (#2)\n* Search \"new.rs\" (#2)\nwaiting for the build to finish (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 3,
+        "toolResults": 0,
+        "tokenCount": 50
+      }
+    }
+  },
+  {
+    "name": "random-2-15",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "random-2-16",
+    "expected": {
+      "summary": "[Commits]\n- update stuff\n\n---\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n\n[assistant]\n* Bash \"npm test\" (#1)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#2)\n\n[user]\n$ git commit --amend -m \"update stuff\" (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 298
+      }
+    }
+  },
+  {
+    "name": "random-2-17",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n[Files & Changes]\n- Modified: lib.rs\n\n---\n\n[assistant]\n* SomeTool (#0)\n* edit \"lib.rs\" (#1)\n\n[user]\ndon't stop believing now (#2)\n\n[assistant]\nworking on it (#3)\n* edit (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 5,
+        "toolCalls": 3,
+        "toolResults": 0,
+        "tokenCount": 42
+      }
+    }
+  },
+  {
+    "name": "random-2-18",
+    "expected": {
+      "summary": "[Commits]\n- fix bug\n\n---\n\n[assistant]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n\n[user]\n$ git commit -m \"fix bug\" (#1)\n$ find . (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 179
+      }
+    }
+  },
+  {
+    "name": "random-2-19",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-2-20",
+    "expected": {
+      "summary": "[Session Goal]\n- add dark mode support to the settings page\n\n[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold\n\n[user]\nRead the issue in full with comments and linked PRs (#0)\nadd dark mode support to the settings page (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 18
+      }
+    }
+  },
+  {
+    "name": "random-2-21",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: README.md\n- Read: a.rs\n\n---\n\n[assistant]\n* view \"README.md\" (#0)\n* read_file \"a.rs\" (#1)\n\n[user]\nfunction foo() { return 42; } (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 39
+      }
+    }
+  },
+  {
+    "name": "random-2-22",
+    "expected": {
+      "summary": "[assistant]\n* Grep \"TODO\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-2-23",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-2-24",
+    "expected": {
+      "summary": "[Session Goal]\n- never push to main branch\n\n[Files & Changes]\n- Modified: README.md\n\n---\n\n[user]\nnever push to main branch (#0)\n\n[assistant]\nworking on it (#2)\n* Edit \"README.md\" (#2)\nI need to check the logs. (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 1,
+        "toolResults": 2,
+        "tokenCount": 55
+      }
+    }
+  },
+  {
+    "name": "random-2-25",
+    "expected": {
+      "summary": "[Session Goal]\n- implement password reset too\n\n[User Preferences]\n- style: functional\n\n---\n\n[assistant]\nthe issue is in middleware. (#0)\n\n[user]\nimplement password reset too (#1)\n\n[assistant]\n🎉 done (#2)\n\n[user]\nstyle: functional (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "random-2-26",
+    "expected": {
+      "summary": "[Session Goal]\n- always use gitmoji for commits\n- [Scope change]\n- forget that, we ship on friday\n\n---\n\n[user]\nalways use gitmoji for commits (#0)\nforget that, we ship on friday (#1)\nOutput: - item 1 (#2)\n$ cargo build (#3)\n\n[assistant]\n* Bash \"cargo build\" (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 55
+      }
+    }
+  },
+  {
+    "name": "random-2-27",
+    "expected": {
+      "summary": "[Session Goal]\n- style: functional\n\n---\n\n[user]\nstyle: functional (#0)\n\n[assistant]\nthe issue is in middleware. (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "random-2-28",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n* read_file (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "random-2-29",
+    "expected": {
+      "summary": "[Session Goal]\n- add tests\n\n---\n\n[user]\nadd tests (#0)\n$ find . (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "random-2-30",
+    "expected": {
+      "summary": "[user]\n$ cargo build (#0)\n\n[assistant]\n```ts const x = 1; ``` (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "random-2-31",
+    "expected": {
+      "summary": "[Session Goal]\n- always use gitmoji for commits\n\n---\n\n[user]\nalways use gitmoji for commits (#0)\n$ echo hello (#1)\ncafé au lait please (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "random-2-32",
+    "expected": {
+      "summary": "[Session Goal]\n- implement password reset too\n\n---\n\n[user]\nimplement password reset too (#0)\n\n[assistant]\nthe issue is in middleware. (#1)\n* SomeTool (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 20
+      }
+    }
+  },
+  {
+    "name": "random-2-33",
+    "expected": {
+      "summary": "[Session Goal]\n- should we use tabs?\n- [Scope change]\n- now I want to rewrite the parser entirely\n\n---\n\n[user]\nshould we use tabs? (#1)\nnow I want to rewrite the parser entirely (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 16
+      }
+    }
+  },
+  {
+    "name": "random-2-34",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n[Commits]\n- add feature\n\n---\n\n[user]\n$ git commit -m 'add feature' (#0)\n/src/main.rs (#1)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#2)\n\n[user]\ndon't stop believing now (#3)\n\n[assistant]\nworking on it (#4)\n* Bash \"build project\" (#4)\n\n[user]\nHmm, let me check the logs before answering. (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 7,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 353
+      }
+    }
+  },
+  {
+    "name": "random-2-35",
+    "expected": {
+      "summary": "[Session Goal]\n- implement password reset too\n\n[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold\n\n[assistant]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#1)\n* Bash \"cargo build\" (#2)\n\n[user]\nimplement password reset too (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 165
+      }
+    }
+  },
+  {
+    "name": "random-2-36",
+    "expected": {
+      "summary": "[user]\n$ cargo build (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "random-2-37",
+    "expected": {
+      "summary": "[Session Goal]\n- never push to main branch\n\n[Commits]\n- update stuff\n\n---\n\n[user]\nnever push to main branch (#0)\n[skill: foo] (#1)\n├── src/main.rs (#2)\n$ git commit --amend -m \"update stuff\" (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 37
+      }
+    }
+  },
+  {
+    "name": "random-2-38",
+    "expected": {
+      "summary": "[Session Goal]\n- now I want to rewrite the parser entirely\n\n[Files & Changes]\n- Modified: lib.rs\n\n---\n\n[assistant]\nworking on it (#0)\n* Search \"auth\" (#0)\n\n[user]\nnow I want to rewrite the parser entirely (#1)\n\n[assistant]\nworking on it (#2)\n* Edit \"lib.rs\" (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 1,
+        "tokenCount": 48
+      }
+    }
+  },
+  {
+    "name": "random-2-39",
+    "expected": {
+      "summary": "[Session Goal]\n- please use TypeScript for new files\n- [Scope change]\n- fix the login bug\n\n---\n\n[assistant]\nworking on it (#0)\n\n[user]\nplease use TypeScript for new files (#1)\nfix the login bug (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 13
+      }
+    }
+  },
+  {
+    "name": "random-2-40",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: src/lib.rs\n\n[Commits]\n- update stuff\n\n---\n\n[assistant]\n* Edit \"src/lib.rs\" (#0)\n\n[user]\n$ git commit --amend -m \"update stuff\" (#1)\n$ cargo build (#2)\n$ git status (#3)\nhttp://example.com (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 63
+      }
+    }
+  },
+  {
+    "name": "random-2-41",
+    "expected": {
+      "summary": "[Session Goal]\n- continue from where you left off.\n\n---\n\n[assistant]\n* Search \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...\" (#0)\n\n[user]\ncontinue from where you left off. (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-2-42",
+    "expected": {
+      "summary": "[Commits]\n- update stuff\n- a1b2c3d: fix bug\n\n---\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)\n\n[user]\n$ git commit --amend -m \"update stuff\" (#2)\n$ git commit -m \"fix bug\" (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 2,
+        "tokenCount": 356
+      }
+    }
+  },
+  {
+    "name": "random-2-43",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n\n---\n\n[assistant]\nworking on it (#0)\n* SomeTool (#0)\n\n[user]\nfix the login bug (#1)\n├── src/main.rs (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 18
+      }
+    }
+  },
+  {
+    "name": "random-2-44",
+    "expected": {
+      "summary": "[Session Goal]\n- actually, implement dark mode instead\n\n[User Preferences]\n- please use TypeScript for new files\n\n---\n\n[user]\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ (#0)\nactually, implement dark mode instead (#1)\ndon't stop believing now (#2)\nplease use TypeScript for new files (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 85
+      }
+    }
+  },
+  {
+    "name": "random-2-45",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.rs\n\n---\n\n[assistant]\nworking on it (#1)\n* edit \"a.rs\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 29
+      }
+    }
+  },
+  {
+    "name": "random-2-46",
+    "expected": {
+      "summary": "[Session Goal]\n- always use gitmoji for commits\n\n---\n\n[user]\nalways use gitmoji for commits (#0)\n$ cargo build (#1)\n\n[assistant]\n* SomeTool (#2)\nLet me look at the auth module. (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 36
+      }
+    }
+  },
+  {
+    "name": "random-2-47",
+    "expected": {
+      "summary": "[Session Goal]\n- <skill name=\"foo\">body</skill>\n- real goal\n\n[Files & Changes]\n- Modified: lib.rs\n\n---\n\n[assistant]\n* edit \"lib.rs\" (#1)\n\n[user]\n$ npm test (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 50
+      }
+    }
+  },
+  {
+    "name": "random-2-48",
+    "expected": {
+      "summary": "[user]\nyes (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "random-2-49",
+    "expected": {
+      "summary": "[Session Goal]\n- real goal\n- stop the old plan and switch to a new one\n\n---\n\n[user]\n$ find . (#0)\nstop the old plan and switch to a new one (#1)\n$ npm test (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 49
+      }
+    }
+  },
+  {
+    "name": "random-2-50",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n\n---\n\n[user]\nfix the login bug (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 6
+      }
+    }
+  },
+  {
+    "name": "random-2-51",
+    "expected": {
+      "summary": "[Session Goal]\n- - weird bullet\n- real goal\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "random-2-52",
+    "expected": {
+      "summary": "[Session Goal]\n- <skill name=\"foo\">body</skill>\n- real goal\n\n[Files & Changes]\n- Modified: src/lib.rs\n\n---\n\n[user]\nDo NOT implement tests yet (#0)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)\n* Edit \"src/lib.rs\" (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 341
+      }
+    }
+  },
+  {
+    "name": "random-2-53",
+    "expected": {
+      "summary": "[Session Goal]\n- Hmm, let me check the logs before answering.\n\n[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold\n\n[user]\nHmm, let me check the logs before answering. (#0)\n\n[assistant]\nworking on it (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 13
+      }
+    }
+  },
+  {
+    "name": "random-2-54",
+    "expected": {
+      "summary": "[Session Goal]\n- should we use tabs?\n\n---\n\n[user]\nshould we use tabs? (#0)\nthanks (#1)\n\n[assistant]\nworking on it (#3)\n* SomeTool (#3)\n🎉 done (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-2-55",
+    "expected": {
+      "summary": "[Session Goal]\n- stop the old plan and switch to a new one\n\n[User Preferences]\n- don't want linting in this project\n\n---\n\n[user]\nstop the old plan and switch to a new one (#0)\nbefore after (#1)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#2)\nthanks (#3)\ndon't want linting in this project (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 141
+      }
+    }
+  },
+  {
+    "name": "random-2-56",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "random-2-57",
+    "expected": {
+      "summary": "[user]\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "random-2-58",
+    "expected": {
+      "summary": "[assistant]\nLet me look at the auth module. (#1)\n\n[user]\nthanks (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 11
+      }
+    }
+  },
+  {
+    "name": "random-2-59",
+    "expected": {
+      "summary": "[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 11
+      }
+    }
+  },
+  {
+    "name": "random-2-60",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n\n[Commits]\n- a1b2c3d: update stuff\n\n---\n\n[user]\n$ git commit --amend -m \"update stuff\" (#0)\n\n[assistant]\nworking on it (#1)\n* read \"auth\" (#1)\n\n[user]\nfix the login bug (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 48
+      }
+    }
+  },
+  {
+    "name": "random-2-61",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-2-62",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n[Files & Changes]\n- Read: README.md\n\n---\n\n[assistant]\n* view \"README.md\" (#0)\n\n[user]\ndon't stop believing now (#1)\n\n[assistant]\nworking on it (#3)\n* Search \"x\" (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 33
+      }
+    }
+  },
+  {
+    "name": "random-2-63",
+    "expected": {
+      "summary": "[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 300
+      }
+    }
+  },
+  {
+    "name": "random-2-64",
+    "expected": {
+      "summary": "[user]\nOutput: - item 1 (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "random-2-65",
+    "expected": {
+      "summary": "[Session Goal]\n- always use gitmoji for commits\n\n[User Preferences]\n- I prefer tabs over spaces\n\n---\n\n[user]\nalways use gitmoji for commits (#1)\n\n[assistant]\n* bash \"cargo build\" (#2)\n\n[user]\nI prefer tabs over spaces (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "random-2-66",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n* Bash \"npm test\" (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "random-2-67",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 31
+      }
+    }
+  },
+  {
+    "name": "random-2-68",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-2-69",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n* Bash (#0)\nworking on it (#1)\n* Glob \"lib.rs\" (#1)\n\n[user]\nfunction foo() { return 42; } (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 1,
+        "tokenCount": 39
+      }
+    }
+  },
+  {
+    "name": "random-2-70",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: a.rs\n\n---\n\n[assistant]\nwaiting for the build to finish (#1)\n\n[assistant]\n* read_file \"a.rs\" (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 39
+      }
+    }
+  },
+  {
+    "name": "random-2-71",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 47
+      }
+    }
+  },
+  {
+    "name": "random-2-72",
+    "expected": {
+      "summary": "[Session Goal]\n- weird bullet\n- real goal\n- don't want linting in this project\n\n---\n\n[user]\nold\n\n[user]\ndon't want linting in this project (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 8
+      }
+    }
+  },
+  {
+    "name": "random-2-73",
+    "expected": {
+      "summary": "[Commits]\n- update stuff\n\n---\n\n[assistant]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n\n[user]\n$ git commit --amend -m \"update stuff\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 163
+      }
+    }
+  },
+  {
+    "name": "random-2-74",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n[Files & Changes]\n- Read: README.md\n- Read: auth.ts\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[assistant]\nI found the root cause. (#0)\n* view \"README.md\" (#1)\nworking on it (#2)\n* Read \"auth.ts\" (#2)\n* Grep \"TODO\" (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 3,
+        "toolResults": 0,
+        "tokenCount": 49
+      }
+    }
+  },
+  {
+    "name": "random-2-75",
+    "expected": {
+      "summary": "[Session Goal]\n- don't want linting in this project\n\n---\n\n[assistant]\nI need to check the logs. (#0)\n\n[user]\ndon't want linting in this project (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "random-2-76",
+    "expected": {
+      "summary": "[Commits]\n- a1b2c3d: fix bug\n\n---\n\n[user]\n$ git commit -m \"fix bug\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "random-2-77",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-2-78",
+    "expected": {
+      "summary": "[Session Goal]\n- real goal\n- now I want to rewrite the parser entirely\n\n[Files & Changes]\n- Created: new.rs\n- Modified: new.rs\n- Modified: x.ts\n- Read: a.rs\n\n---\n\n[assistant]\nworking on it (#1)\n* read \"a.rs\" (#1)\n\n[user]\nnow I want to rewrite the parser entirely (#3)\n\n[assistant]\nworking on it (#4)\n* edit \"x.ts\" (#4)\n* write \"new.rs\" (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 7,
+        "toolCalls": 3,
+        "toolResults": 1,
+        "tokenCount": 62
+      }
+    }
+  },
+  {
+    "name": "random-2-79",
+    "expected": {
+      "summary": "[Session Goal]\n- never push to main branch\n\n[Files & Changes]\n- Read: src/main.rs\n\n[Commits]\n- a1b2c3d: update stuff\n\n---\n\n[assistant]\n* read \"src/main.rs\" (#0)\n\n[user]\nnever push to main branch (#1)\n$ git status (#3)\n$ git commit --amend -m \"update stuff\" (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 72
+      }
+    }
+  },
+  {
+    "name": "random-2-80",
+    "expected": {
+      "summary": "[Session Goal]\n- I prefer tabs over spaces\n\n---\n\n[user]\nI prefer tabs over spaces (#0)\n\n[assistant]\n* SomeTool \"x.ts\" (#1)\nI found the root cause. (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 25
+      }
+    }
+  },
+  {
+    "name": "random-2-81",
+    "expected": {
+      "summary": "[user]\nOutput: - item 1 (#2)\n\n[assistant]\nI found the root cause. (#4)\nthe issue is in middleware. (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 2,
+        "tokenCount": 43
+      }
+    }
+  },
+  {
+    "name": "random-2-82",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: auth.ts\n\n---\n\n[assistant]\n* Read \"auth.ts\" (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "random-2-83",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- add tests\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[user]\nadd tests (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "random-2-84",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: src/main.rs\n\n---\n\n[assistant]\n* read \"src/main.rs\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 16
+      }
+    }
+  },
+  {
+    "name": "random-2-85",
+    "expected": {
+      "summary": "[Commits]\n- a1b2c3d: update stuff\n\n---\n\n[user]\n$ git commit --amend -m \"update stuff\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 31
+      }
+    }
+  },
+  {
+    "name": "random-2-86",
+    "expected": {
+      "summary": "[Session Goal]\n- now I want to rewrite the parser entirely\n\n---\n\n[user]\nnow I want to rewrite the parser entirely (#0)\nok (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 9
+      }
+    }
+  },
+  {
+    "name": "random-2-87",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n[Files & Changes]\n- Modified: src/main.rs\n- Read: README.md\n\n---\n\n[user]\nold work (#0)\n\n[assistant]\nthe issue is in middleware. (#0)\n\n[user]\nRead the issue in full with comments and linked PRs (#1)\n\n[assistant]\n* view \"README.md\" (#2)\n* MultiEdit \"src/main.rs\" (#3)\nLet me look at the auth module. (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 56
+      }
+    }
+  },
+  {
+    "name": "random-2-88",
+    "expected": {
+      "summary": "[Session Goal]\n- forget that, we ship on friday\n\n[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold\n\n[assistant]\n* SomeTool \"x.ts\" (#1)\n\n[user]\nforget that, we ship on friday (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-2-89",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-2-90",
+    "expected": {
+      "summary": "[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\n\n[assistant]\n* Search \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 132
+      }
+    }
+  },
+  {
+    "name": "random-2-91",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n[Commits]\n- a1b2c3d: add feature\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[user]\n$ git commit -m 'add feature' (#0)\n\n[assistant]\nthe issue is in middleware. (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 24
+      }
+    }
+  },
+  {
+    "name": "random-2-92",
+    "expected": {
+      "summary": "[Session Goal]\n- <skill name=\"foo\">body</skill>\n- real goal",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 36
+      }
+    }
+  },
+  {
+    "name": "random-2-93",
+    "expected": {
+      "summary": "[user]\n$ find . (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 26
+      }
+    }
+  },
+  {
+    "name": "random-2-94",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "random-2-95",
+    "expected": {
+      "summary": "[user]\n├── src/main.rs (#0)\n\n[assistant]\nworking on it (#1)\n* Glob \"src/main.rs\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 27
+      }
+    }
+  },
+  {
+    "name": "random-2-96",
+    "expected": {
+      "summary": "[Session Goal]\n- pivot to a new approach with JWT\n\n[Files & Changes]\n- Created: new.rs\n- Modified: new.rs\n\n---\n\n[assistant]\n🎉 done (#0)\n\n[user]\npivot to a new approach with JWT (#2)\n\n[assistant]\n* Write \"new.rs\" (#3)\n* Grep \"TODO\" (#4)\n\n[user]\nok (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 1,
+        "tokenCount": 36
+      }
+    }
+  },
+  {
+    "name": "random-2-97",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#1)\n* view \"x\" (#1)\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#2)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 443
+      }
+    }
+  },
+  {
+    "name": "random-2-98",
+    "expected": {
+      "summary": "[Session Goal]\r\n- old goal\r\n\r\n---\r\n\r\n[user]\r\nold\n\n[Files & Changes]\n- Modified: lib.rs\n- Read: a.rs\n\n---\n\n[user]\n$ echo hello (#0)\n\n[assistant]\n* edit \"lib.rs\" (#1)\n* read_file \"a.rs\" (#2)\nI found the root cause. (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 48
+      }
+    }
+  },
+  {
+    "name": "random-2-99",
+    "expected": {
+      "summary": "[Session Goal]\n- stop the old plan and switch to a new one\n\n[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold\n\n[assistant]\nI found the root cause. (#0)\n\n[user]\nstop the old plan and switch to a new one (#1)\n$ echo hello (#2)\n\n[assistant]\n* Bash \"npm test\" (#3)\n* Grep \"TODO\" (#4)\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#5)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 165
+      }
+    }
+  },
+  {
+    "name": "random-2-100",
+    "expected": {
+      "summary": "[assistant]\nthe fix is to validate the token before the query (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-2-101",
+    "expected": {
+      "summary": "[Session Goal]\n- don't want linting in this project\n\n[Files & Changes]\n- Modified: src/lib.rs\n\n---\n\n[assistant]\n* Edit \"src/lib.rs\" (#0)\n\n[user]\nthanks (#1)\ndon't want linting in this project (#2)\n\n[assistant]\nworking on it (#3)\n* Glob \"new.rs\" (#3)\n\n[user]\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 107
+      }
+    }
+  },
+  {
+    "name": "random-2-102",
+    "expected": {
+      "summary": "[Session Goal]\n- should we use tabs?\n\n[Files & Changes]\n- Modified: lib.rs\n\n---\n\n[assistant]\n* edit \"lib.rs\" (#0)\n\n[user]\nshould we use tabs? (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-2-103",
+    "expected": {
+      "summary": "[Session Goal]\n- forget that, we ship on friday\n\n---\n\n[assistant]\n* SomeTool \"x.ts\" (#0)\nworking on it (#1)\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#2)\n\n[user]\nforget that, we ship on friday (#3)\n$ npm test (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 330
+      }
+    }
+  },
+  {
+    "name": "random-2-104",
+    "expected": {
+      "summary": "[assistant]\n* Bash \"build project\" (#0)\nI found the root cause. (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-2-105",
+    "expected": {
+      "summary": "[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 200
+      }
+    }
+  },
+  {
+    "name": "random-2-106",
+    "expected": {
+      "summary": "[user]\nfunction foo() { return 42; } (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 19
+      }
+    }
+  },
+  {
+    "name": "random-2-107",
+    "expected": {
+      "summary": "[Session Goal]\n- forget that, we ship on friday\n\n---\n\n[user]\nforget that, we ship on friday (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "random-2-108",
+    "expected": {
+      "summary": "[assistant]\nLet me look at the auth module. (#0)\nworking on it (#2)\n* bash (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 31
+      }
+    }
+  },
+  {
+    "name": "random-2-109",
+    "expected": {
+      "summary": "[Session Goal]\n- real goal\n- now I want to rewrite the parser entirely\n\n---\n\n[user]\nnow I want to rewrite the parser entirely (#0)\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#2)\nadd tests (#3)\nFor each issue: Read the issue in full (#4)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 139
+      }
+    }
+  },
+  {
+    "name": "random-2-110",
+    "expected": {
+      "summary": "[Session Goal]\n- add dark mode support to the settings page\n\n---\n\n[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)\nadd dark mode support to the settings page (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 138
+      }
+    }
+  },
+  {
+    "name": "random-2-111",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n- [Scope change]\n- actually, implement dark mode instead\n\n---\n\n[user]\nfix the login bug (#0)\nactually, implement dark mode instead (#1)\n\n[assistant]\n```ts const x = 1; ``` (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 2,
+        "tokenCount": 37
+      }
+    }
+  },
+  {
+    "name": "random-2-112",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 3,
+        "tokenCount": 23
+      }
+    }
+  },
+  {
+    "name": "random-2-113",
+    "expected": {
+      "summary": "[Session Goal]\n- weird bullet\n- real goal\n- never push to main branch\n\n[Commits]\n- fix bug\n- update stuff\n\n---\n\n[user]\nold\n\n[user]\n$ git commit -m \"fix bug\" (#0)\n$ git commit --amend -m \"update stuff\" (#2)\nnever push to main branch (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 33
+      }
+    }
+  },
+  {
+    "name": "random-2-114",
+    "expected": {
+      "summary": "[Session Goal]\n- stop the old plan and switch to a new one\n\n[Files & Changes]\n- Read: a.rs\n\n---\n\n[assistant]\n* read_file \"a.rs\" (#0)\n\n[user]\nhttp://example.com (#1)\nstop the old plan and switch to a new one (#3)",
+      "stats": {
+        "messagesIn": 6,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 33
+      }
+    }
+  },
+  {
+    "name": "random-2-115",
+    "expected": {
+      "summary": "[Session Goal]\n- continue from where you left off.\n\n---\n\n[user]\ncontinue from where you left off. (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "random-2-116",
+    "expected": {
+      "summary": "[Session Goal]\n- 🎉 celebrate the release\n\n---\n\n[user]\nOutput: - item 1 (#0)\n\n[assistant]\nworking on it (#1)\n* SomeTool \"src/lib.rs\" (#1)\n\n[user]\n🎉 celebrate the release (#2)\ndon't stop believing now (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 6,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 44
+      }
+    }
+  },
+  {
+    "name": "random-2-117",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: src/main.rs\n\n---\n\n[assistant]\n* MultiEdit \"src/main.rs\" (#0)\n\n[user]\n├── src/main.rs (#1)\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#2)\n\n[assistant]\n* SomeTool (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 50
+      }
+    }
+  },
+  {
+    "name": "random-2-118",
+    "expected": {
+      "summary": "[Session Goal]\n- add dark mode support to the settings page\n\n---\n\n[user]\nadd dark mode support to the settings page (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 8
+      }
+    }
+  },
+  {
+    "name": "random-2-119",
+    "expected": {
+      "summary": "[Files & Changes]\n- Created: new.rs\n- Modified: new.rs\n\n---\n\n[assistant]\n* write \"new.rs\" (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 27
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-0",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: README.md\n\n---\n\n[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#2)\n\n[assistant]\n* view \"README.md\" (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 333
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-1",
+    "expected": {
+      "summary": "[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-2",
+    "expected": {
+      "summary": "[Session Goal]\n- new task: migrate the database\n\n[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold\n\n[user]\nnew task: migrate the database (#0)\n\n[assistant]\n* Read (#1)\n\n[user]\nfunction foo() { return 42; } (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-3",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n* Bash \"new.rs\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-4",
+    "expected": {
+      "summary": "[Session Goal]\n- add tests\n\n[Commits]\n- update stuff\n\n---\n\n[user]\nadd tests (#0)\n$ git commit --amend -m \"update stuff\" (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-5",
+    "expected": {
+      "summary": "[user]\nx (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-6",
+    "expected": {
+      "summary": "[Session Goal]\n- implement password reset too\n\n---\n\n[user]\nimplement password reset too (#0)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 304
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-7",
+    "expected": {
+      "summary": "[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 300
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-8",
+    "expected": {
+      "summary": "[user]\n$ ls (#0)\n$ ls (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-9",
+    "expected": {
+      "summary": "[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-10",
+    "expected": {
+      "summary": "[Session Goal]\n- stop the old plan and switch to a new one\n\n---\n\n[assistant]\n* Read (#0)\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)\n\n[user]\nstop the old plan and switch to a new one (#2)\n\n[assistant]\ntext tail (#3)\n\n[user]\n🎉 celebrate the release (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 318
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-11",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-12",
+    "expected": {
+      "summary": "[Session Goal]\n- line2green\n\n---\n\n[user]\nline1 line2green (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-13",
+    "expected": {
+      "summary": "[user]\n[image: image/webp] (#1)\n\n[assistant]\n* bash \"cargo build\" (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 2,
+        "tokenCount": 35
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-14",
+    "expected": {
+      "summary": "[user]\nIf Task/context is provided, use it (#0)\n\n[assistant]\nwaiting for the build to finish (#1)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 15
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-15",
+    "expected": {
+      "summary": "[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 1
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-16",
+    "expected": {
+      "summary": "[Session Goal]\n- weird bullet\n- real goal\n- please use TypeScript for new files\n\n---\n\n[user]\nold\n\n[user]\nplease use TypeScript for new files (#0)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 6
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-17",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n[Files & Changes]\n- Read: README.md\n\n---\n\n[assistant]\n* view \"README.md\" (#2)\n\n[user]\ndon't stop believing now (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-18",
+    "expected": {
+      "summary": "[user]\nok (#0)\nAnalyze and propose a plan (#1)\n\n[assistant]\nworking on it (#2)\n* bash \"cargo build\" (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 25
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-19",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- new task: migrate the database\n\n---\n\n[assistant]\nworking on it (#0)\n* Search \"a.rs\" (#0)\n\n[user]\nnew task: migrate the database (#1)\n\n[assistant]\nthe fix is to validate the token before the query (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 33
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-20",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-21",
+    "expected": {
+      "summary": "[Session Goal]\n- always use gitmoji for commits\n- [Scope change]\n- let's refactor the whole pipeline today\n\n[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold\n\n[user]\nalways use gitmoji for commits (#0)\nlet's refactor the whole pipeline today (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 13
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-22",
+    "expected": {
+      "summary": "[Session Goal]\n- add tests\n\n---\n\n[user]\nadd tests (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-23",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: auth.ts, c.ts\n\n---\n\n[user]\nold\n\n[user]\n$ echo hello (#0)\n\n[assistant]\n* Read \"auth.ts\" (#1)\n* Read (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 26
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-24",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-25",
+    "expected": {
+      "summary": "[assistant]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 150
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-26",
+    "expected": {
+      "summary": "[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#0)\n\n[assistant]\nworking on it (#1)\nwaiting for the build to finish (#2)\n\n[user]\nfunction foo() { return 42; } (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 319
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-27",
+    "expected": {
+      "summary": "[Session Goal]\n- implement password reset too\n\n---\n\n[user]\nimplement password reset too (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-28",
+    "expected": {
+      "summary": "[Session Goal]\r\n- old goal\r\n\r\n---\r\n\r\n[user]\r\nold",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 24
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-29",
+    "expected": {
+      "summary": "[Commits]\n- abc123: fix login\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-30",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-31",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 170
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-32",
+    "expected": {
+      "summary": "[user]\nhttp://example.com (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-33",
+    "expected": {
+      "summary": "[assistant]\ntext tail (#0)\nLet me look at the auth module. (#1)\n```ts const x = 1; ``` (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-34",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 20
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-35",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-36",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-37",
+    "expected": {
+      "summary": "[Session Goal]\n- real goal\n- stop the old plan and switch to a new one\n\n---\n\n[user]\nstop the old plan and switch to a new one (#0)\n$ npm test (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 31
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-38",
+    "expected": {
+      "summary": "[Session Goal]\n- - weird bullet\n- real goal\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-39",
+    "expected": {
+      "summary": "[Session Goal]\n- café au lait please\n\n---\n\n[assistant]\n* Read (#0)\n\n[user]\ncafé au lait please (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-40",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- style: functional\n\n[User Preferences]\n- please use TypeScript for new files\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[assistant]\n* Read (#1)\n\n[user]\nstyle: functional (#2)\n\n[assistant]\n* Read (#3)\n\n[user]\nplease use TypeScript for new files (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 13
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-41",
+    "expected": {
+      "summary": "[Session Goal]\n- implement password reset too\n\n---\n\n[user]\nimplement password reset too (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-42",
+    "expected": {
+      "summary": "[Session Goal]\r\n- old goal\r\n\r\n---\r\n\r\n[user]\r\nold",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-43",
+    "expected": {
+      "summary": "[user]\nfunction foo() { return 42; } (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 9
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-44",
+    "expected": {
+      "summary": "[user]\nconst x = 42; (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-45",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-46",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 3
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-47",
+    "expected": {
+      "summary": "[Session Goal]\n- <unknown-tag>keep me</unknown-tag>\n\n---\n\n[user]\n<unknown-tag>keep me</unknown-tag> (#0)\n\n[assistant]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 313
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-48",
+    "expected": {
+      "summary": "[Session Goal]\n- let's refactor the whole pipeline today\n\n---\n\n[assistant]\n* Read (#1)\n\n[user]\nlet's refactor the whole pipeline today (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-49",
+    "expected": {
+      "summary": "[user]\n修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修修 (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 120
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-50",
+    "expected": {
+      "summary": "[assistant]\n* SomeTool \"x.ts\" (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-51",
+    "expected": {
+      "summary": "[Session Goal]\n- don't stop believing now\n\n---\n\n[assistant]\n* Bash \"npm test\" (#1)\n\n[user]\ndon't stop believing now (#2)\n<unknown-tag>keep me</unknown-tag> (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 34
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-52",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 2
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-53",
+    "expected": {
+      "summary": "[Session Goal]\n- <unknown-tag>keep me</unknown-tag>\n\n[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold\n\n[assistant]\nI found the root cause. (#0)\n\n[user]\n[image: image/webp] (#1)\n<unknown-tag>keep me</unknown-tag> (#2)\n\n[assistant]\n* Read (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 30
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-54",
+    "expected": {
+      "summary": "[Session Goal]\n- weird bullet\n- real goal\n- I prefer tabs over spaces\n\n---\n\n[user]\nold\n\n[user]\nconst x = 42; (#0)\nI prefer tabs over spaces (#1)\n\n[assistant]\n```ts const x = 1; ``` (#2)\n\n[user]\ncafé au lait please (#3)\n\n[assistant]\n[image: image/png] (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 34
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-55",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-56",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: new.rs\n\n---\n\n[assistant]\nworking on it (#0)\nworking on it (#1)\n* read \"new.rs\" (#1)\n* Read (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-57",
+    "expected": {
+      "summary": "[Commits]\n- update stuff\n\n---\n\n[user]\n$ git commit --amend -m \"update stuff\" (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 23
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-58",
+    "expected": {
+      "summary": "[assistant]\n* Read (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-59",
+    "expected": {
+      "summary": "[assistant]\n[image: image/png] (#0)\n[image: image/png] (#1)\nworking on it (#2)\n* Edit (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 34
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-60",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-61",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 21
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-62",
+    "expected": {
+      "summary": "[assistant]\n```ts const x = 1; ``` (#0)\n\n[user]\n$ find . (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 27
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-63",
+    "expected": {
+      "summary": "[Session Goal]\n- I prefer tabs over spaces\n\n---\n\n[user]\nI prefer tabs over spaces (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-64",
+    "expected": {
+      "summary": "[Session Goal]\n- pivot to a new approach with JWT\n\n---\n\n[user]\npivot to a new approach with JWT (#0)\n\n[assistant]\nwaiting for the build to finish (#1)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 13
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-65",
+    "expected": {
+      "summary": "[assistant]\n[image: image/png] (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-66",
+    "expected": {
+      "summary": "[Session Goal]\n- what time is it?\n\n[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold\n\n[user]\n├── src/main.rs (#0)\nwhat time is it? (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 13
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-67",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-68",
+    "expected": {
+      "summary": "[user]\n[image: image/webp] (#1)\n\n[assistant]\nworking on it (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 10
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-69",
+    "expected": {
+      "summary": "[Files & Changes]\n- Read: src/main.rs\n\n[Commits]\n- update stuff\n\n---\n\n[assistant]\n* read \"src/main.rs\" (#0)\n\n[user]\n$ git commit --amend -m \"update stuff\" (#1)\n\n[assistant]\nworking on it (#2)\n\n[user]\n$ find . (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 36
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-70",
+    "expected": {
+      "summary": "[Commits]\n- fix bug\n\n---\n\n[user]\nx (#0)\n$ git commit -m \"fix bug\" (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 18
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-71",
+    "expected": {
+      "summary": "[assistant]\n[image: image/png] (#0)\n[image: image/png] (#1)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-72",
+    "expected": {
+      "summary": "",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 0,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 0
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-73",
+    "expected": {
+      "summary": "[Commits]\n- a1b2c3d: add feature\n\n---\n\n[user]\n$ git commit -m 'add feature' (#1)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 16
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-74",
+    "expected": {
+      "summary": "[Session Goal]\n- style: functional\n\n---\n\n[assistant]\n🎉 done (#0)\n\n[user]\nstyle: functional (#1)\nadd tests (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-75",
+    "expected": {
+      "summary": "[Session Goal]\n- now I want to rewrite the parser entirely\n\n---\n\n[user]\nnow I want to rewrite the parser entirely (#0)\n\n[assistant]\nworking on it (#1)\n* read_file (#1)\n\n[user]\n$ ls (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-76",
+    "expected": {
+      "summary": "[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 8
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-77",
+    "expected": {
+      "summary": "[Session Goal]\n- real goal\n- line2green\n\n---\n\n[user]\nline1 line2green (#0)",
+      "stats": {
+        "messagesIn": 1,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 5
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-78",
+    "expected": {
+      "summary": "[assistant]\nworking on it (#0)\n* bash (#0)\n[image: image/png] (#1)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 20
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-79",
+    "expected": {
+      "summary": "[Session Goal]\n- style: functional\n\n---\n\n[user]\nstyle: functional (#0)\n\n[assistant]\ntext tail (#1)\n\n[user]\n[image: image/webp] (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-80",
+    "expected": {
+      "summary": "[assistant]\n* Read (#0)\n\n[user]\nx (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 13
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-81",
+    "expected": {
+      "summary": "[user]\n$ cargo build (#0)\n\n[assistant]\n* Read (#1)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 11
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-82",
+    "expected": {
+      "summary": "[Commits]\n- add feature\n\n---\n\n[user]\n$ git commit -m 'add feature' (#0)\n\n[assistant]\n* Search \"auth\" (#1)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 22
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-83",
+    "expected": {
+      "summary": "[Session Goal]\n- <unknown-tag>keep me</unknown-tag>\n\n[User Preferences]\n- prefer tabs\n\n---\n\n[user]\nold\n\n[user]\n$ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (#0)\n<unknown-tag>keep me</unknown-tag> (#2)\n\n[assistant]\n* Search \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...\" (#3)\n\n[user]\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word...(truncated) (#4)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 5,
+        "toolCalls": 1,
+        "toolResults": 0,
+        "tokenCount": 330
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-84",
+    "expected": {
+      "summary": "[user]\nthanks (#0)\nx (#2)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 4
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-85",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: a.ts, b.ts\n- Read: c.ts\n\n---\n\n[user]\nold",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-86",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 7
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-87",
+    "expected": {
+      "summary": "[user]\n$ npm test (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 14
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-88",
+    "expected": {
+      "summary": "[Session Goal]\n- line2green\n\n---\n\n[user]\n$ git status (#0)\n\n[assistant]\nI found the root cause. (#1)\nthe fix is to validate the token before the query (#2)\n\n[user]\nline1 line2green (#3)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 34
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-89",
+    "expected": {
+      "summary": "[Session Goal]\r\n- old goal\r\n\r\n---\r\n\r\n[user]\r\nold\n\n[Files & Changes]\n- Read: README.md\n\n---\n\n[user]\nsure (#0)\n\n[assistant]\nworking on it (#1)\n* SomeTool \"auth\" (#1)\n* view \"README.md\" (#2)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 4,
+        "toolCalls": 2,
+        "toolResults": 0,
+        "tokenCount": 28
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-90",
+    "expected": {
+      "summary": "[Session Goal]\n- fix the login bug\n\n---\n\n[user]\nfix the login bug (#0)\n├── src/main.rs (#1)\nline1 line2green (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 17
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-91",
+    "expected": {
+      "summary": "[user]\n$ ls -la (#0)",
+      "stats": {
+        "messagesIn": 2,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 23
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-92",
+    "expected": {
+      "summary": "[Files & Changes]\n- Modified: src/main.rs\n\n---\n\n[assistant]\n* MultiEdit \"src/main.rs\" (#1)\n* SomeTool (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 2,
+        "toolResults": 1,
+        "tokenCount": 27
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-93",
+    "expected": {
+      "summary": "[user]\n[image: image/webp] (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 2,
+        "tokenCount": 12
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-94",
+    "expected": {
+      "summary": "[Session Goal]\n- before  after\n\n---\n\n[assistant]\n* Read (#0)\n\n[user]\nbefore after (#2)\n\n[assistant]\nI need to check the logs. (#3)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 4,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 16
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-95",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 1,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 1
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-96",
+    "expected": {
+      "summary": "[Session Goal]\n- please use TypeScript for new files\n\n---\n\n[assistant]\nthe fix is to validate the token before the query (#0)\n\n[user]\nplease use TypeScript for new files (#1)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 3,
+        "toolCalls": 0,
+        "toolResults": 1,
+        "tokenCount": 18
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-97",
+    "expected": {
+      "summary": "[Session Goal]\n- old goal\n- line2green\n\n---\n\n[user]\nold\n\n---\n\nUse `mm_recall` to search for prior work, decisions, and context from before this summary. Do not redo work already completed.\n\n[assistant]\nwaiting for the build to finish (#0)\n\n[user]\nline1 line2green (#1)",
+      "stats": {
+        "messagesIn": 5,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 11
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-98",
+    "expected": {
+      "summary": "[Session Goal]\n- fix login bug\n\n---\n\n[user]\nold work (#0)",
+      "stats": {
+        "messagesIn": 3,
+        "blocksOut": 2,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "tokenCount": 200
+      }
+    }
+  },
+  {
+    "name": "adversarial-4-99",
+    "expected": {
+      "summary": "[assistant]\nI found the root cause. (#0)\n* Grep \"TODO\" (#2)",
+      "stats": {
+        "messagesIn": 4,
+        "blocksOut": 3,
+        "toolCalls": 1,
+        "toolResults": 1,
+        "tokenCount": 19
+      }
+    }
+  }
+]

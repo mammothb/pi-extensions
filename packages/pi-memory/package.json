@@ -19,6 +19,11 @@
       "prompts"
     ]
   },
+  "scripts": {
+    "gen:goldens": "jiti scripts/gen-pipeline-goldens.ts",
+    "check:parity": "jiti scripts/check-port-parity.ts",
+    "diff:rust": "jiti scripts/diff-vs-rust.ts"
+  },
   "dependencies": {
     "@mammothb/pi-shared": "workspace:*"
   },

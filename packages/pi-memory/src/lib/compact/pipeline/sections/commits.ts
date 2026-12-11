@@ -11,7 +11,7 @@ const HASH_RE = /\b([0-9a-fA-F]{7,12})\b/;
 const BRACKET_HASH_RE = /\[\S+\s+([0-9a-fA-F]{7,12})\]/;
 const RANGE_HASH_RE = /\b([0-9a-fA-F]{7,12})\.\.([0-9a-fA-F]{7,12})\b/;
 
-function extractCommitMessage(command: string): string | undefined {
+export function extractCommitMessage(command: string): string | undefined {
   const caps = COMMIT_MSG_RE.exec(command);
   if (!caps) {
     return undefined;
@@ -25,7 +25,7 @@ function extractCommitMessage(command: string): string | undefined {
   return firstLine || undefined;
 }
 
-function extractHashFromText(text: string): string | undefined {
+export function extractHashFromText(text: string): string | undefined {
   const bracket = BRACKET_HASH_RE.exec(text);
   if (bracket) {
     return bracket[1];

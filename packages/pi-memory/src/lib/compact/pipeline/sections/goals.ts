@@ -1,4 +1,11 @@
 import type { NormalizedBlock } from "../types";
+import {
+  byteLength,
+  bytePrefix,
+  byteSlice,
+  charBoundaryAtOrBefore,
+  lastSpaceByteOffset,
+} from "../utf8";
 
 const TEMPLATE_SIGNAL_RE =
   /(?:^|\n)^\s*(?:For each\b|Do NOT implement\b|Analyze and propose\b|If Task\/context\b|Output:\s*$)/i;
@@ -24,12 +31,14 @@ const MIN_LINE_LENGTH = 5;
 const MIN_TASK_LINE = 15;
 
 function clip(text: string, max: number): string {
-  if (text.length <= max) {
+  if (byteLength(text) <= max) {
     return text;
   }
-  const space = text.lastIndexOf(" ", max);
-  const end = space > max * 0.6 ? space : max;
-  return text.slice(0, end);
+  const limit = charBoundaryAtOrBefore(text, max);
+  const space = lastSpaceByteOffset(text, limit);
+  const end =
+    space !== undefined && space > Math.floor((limit * 6) / 10) ? space : limit;
+  return byteSlice(text, end);
 }
 
 function collapseSkillLines(lines: string[]): string[] {
@@ -61,9 +70,10 @@ function collapseSkillLines(lines: string[]): string[] {
 
 function isSubstantiveGoal(line: string): boolean {
   const t = line.trim();
+  const length = byteLength(t);
   return (
-    t.length > MIN_LINE_LENGTH &&
-    t.length <= MAX_GOAL_CHARS &&
+    length > MIN_LINE_LENGTH &&
+    length <= MAX_GOAL_CHARS &&
     !NOISE_SHORT_RE.test(t) &&
     !NON_GOAL_RE.test(t)
   );
@@ -97,7 +107,7 @@ export function extractGoals(blocks: NormalizedBlock[]): string[] {
     const collapsed = collapseSkillLines(substantive);
     const lines = collapsed
       .map((l) => l.replace(STRIP_BULLET_RE, "").trim())
-      .filter((l) => l.length > MIN_LINE_LENGTH);
+      .filter((l) => byteLength(l) > MIN_LINE_LENGTH);
 
     if (lines.length === 0) {
       continue;
@@ -108,15 +118,15 @@ export function extractGoals(blocks: NormalizedBlock[]): string[] {
       continue;
     }
 
-    const leading = text.slice(0, LEADING_CHARS);
+    const leading = bytePrefix(text, LEADING_CHARS);
     if (SCOPE_CHANGE_RE.test(leading)) {
       latestScopeChange = lines
         .slice(0, MAX_SCOPE_CHANGE_LINES)
         .map((l) => clip(l, MAX_GOAL_CHARS));
     } else if (
       TASK_RE.test(leading) &&
-      lines[0] &&
-      lines[0].length > MIN_TASK_LINE
+      lines[0] !== undefined &&
+      byteLength(lines[0]) > MIN_TASK_LINE
     ) {
       latestScopeChange = lines
         .slice(0, MAX_TASK_LINES)

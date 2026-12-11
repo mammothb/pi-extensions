@@ -1,4 +1,5 @@
 import type { NormalizedBlock } from "./types.js";
+import { byteLength, bytePrefix, byteSlice } from "./utf8.js";
 
 const STOP_WORDS = new Set([
   "a",
@@ -129,7 +130,7 @@ function isWord(segment: string): boolean {
   return LETTER_RE.test(segment);
 }
 
-function truncateTokens(text: string, limit: number): string {
+export function truncateTokens(text: string, limit: number): string {
   const flat = text.split(/\s+/).filter(Boolean).join(" ");
   if (!flat) {
     return flat;
@@ -143,16 +144,16 @@ function truncateTokens(text: string, limit: number): string {
     if (isWord(segment) && !STOP_WORDS.has(segment.toLowerCase())) {
       count++;
       if (count > limit) {
-        const truncated = flat.slice(0, lastEnd).trimEnd();
+        const truncated = byteSlice(flat, lastEnd).trimEnd();
         return truncated ? `${truncated}...(truncated)` : "";
       }
     }
-    lastEnd += segment.length;
+    lastEnd += byteLength(segment);
   }
   return flat;
 }
 
-function stripSelfTalk(text: string): string {
+export function stripSelfTalk(text: string): string {
   let result = text;
   for (let i = 0; i < 2; i++) {
     const stripped = result.replace(SELF_TALK_RE, "");
@@ -164,18 +165,7 @@ function stripSelfTalk(text: string): string {
   return result;
 }
 
-function safeSlice(s: string, n: number): string {
-  if (n >= s.length) {
-    return s;
-  }
-  const code = s.charCodeAt(n - 1);
-  if (code >= 0xd800 && code <= 0xdbff) {
-    n--;
-  }
-  return s.slice(0, n);
-}
-
-function compressBash(raw: string): string {
+export function compressBash(raw: string): string {
   const firstLine =
     raw
       .split("\n")
@@ -189,13 +179,13 @@ function compressBash(raw: string): string {
     }
     cmd = stripped;
   }
-  if (cmd.length > BASH_CAP) {
-    return `${safeSlice(cmd, BASH_CAP - 3)}...`;
+  if (byteLength(cmd) > BASH_CAP) {
+    return `${bytePrefix(cmd, BASH_CAP - 3)}...`;
   }
   return cmd;
 }
 
-function toolOneLiner(name: string, args: unknown): string {
+export function toolOneLiner(name: string, args: unknown): string {
   const obj =
     args && typeof args === "object" ? (args as Record<string, unknown>) : {};
 
@@ -225,14 +215,14 @@ function toolOneLiner(name: string, args: unknown): string {
 
   if (typeof obj.query === "string") {
     const q = obj.query as string;
-    const clipped = q.length > 60 ? `${safeSlice(q, 57)}...` : q;
+    const clipped = byteLength(q) > 60 ? `${bytePrefix(q, 57)}...` : q;
     return `* ${name} "${clipped}"`;
   }
 
   return `* ${name}`;
 }
 
-function collapseSkillText(text: string): string {
+export function collapseSkillText(text: string): string {
   return text.replace(SKILL_BLOCK_RE, (_, name: string) => `[skill: ${name}]`);
 }
 

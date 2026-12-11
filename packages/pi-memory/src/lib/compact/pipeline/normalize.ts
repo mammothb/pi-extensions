@@ -1,4 +1,5 @@
-import type { NormalizedBlock } from "./types";
+import { type ParsedMessage, parseMessages } from "./parse.js";
+import type { NormalizedBlock } from "./types.js";
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: looking for ansi escape sequences
 const ANSI_RE = /\x1b\[[0-9;]*[A-Za-z]/g;
@@ -13,113 +14,73 @@ export function sanitize(text: string): string {
     .replace(CTRL_RE, "");
 }
 
-interface RawContentBlock {
-  type?: string;
-  text?: string;
-  id?: string;
-  name?: string;
-  arguments?: unknown;
-  input?: unknown;
-  thinking?: string;
-  redacted?: boolean;
-  mimeType?: string;
+/**
+ * Normalize parsed messages into the lowest-level IR.
+ *
+ * `sourceIndex` is the position within the **parsed** message list: messages
+ * that failed validation were already dropped by `parseMessages`, matching
+ * the Rust pipeline.
+ */
+export function normalize(messages: unknown[]): NormalizedBlock[] {
+  return normalizeParsed(parseMessages(messages));
 }
 
-interface RawMessage {
-  role?: string;
-  content?: string | RawContentBlock[];
-  toolCallId?: string;
-  toolName?: string;
-  isError?: boolean;
-  command?: string;
-  output?: string;
-  exitCode?: number;
+/**
+ * Normalize already-parsed messages. The source index is the position within
+ * this list — messages dropped by `parseMessages` are not counted.
+ */
+export function normalizeParsed(messages: ParsedMessage[]): NormalizedBlock[] {
+  return messages.flatMap((msg, index) => normalizeOne(msg, index));
 }
 
-function normalizeRole(raw: string): string {
-  if (raw === "toolResult") {
-    return "tool_result";
-  }
-  if (raw === "bashExecution") {
-    return "bash_execution";
-  }
-  return raw;
-}
-
-function extractTextBlocks(
-  content: string | RawContentBlock[] | undefined,
-): RawContentBlock[] {
-  if (typeof content === "string") {
-    return content ? [{ type: "text", text: content }] : [];
-  }
-  if (Array.isArray(content)) {
-    return content;
-  }
-  return [];
-}
-
-function normalizeOne(msg: RawMessage, index: number): NormalizedBlock[] {
-  const role = normalizeRole(msg.role ?? "");
-  const blocks = extractTextBlocks(msg.content);
-
-  switch (role) {
+function normalizeOne(msg: ParsedMessage, index: number): NormalizedBlock[] {
+  switch (msg.role) {
     case "user":
-      return blocks
-        .filter(
-          (b): b is { type: string; text: string } =>
-            (b.type === "text" && !!b.text) || b.type === "image",
-        )
+      return msg.content
+        .filter((b): b is { type: "text"; text: string } => b.type === "text")
         .map((b) => ({
           kind: "user" as const,
-          text:
-            b.type === "image"
-              ? `[image: ${(b as RawContentBlock).mimeType || "image/png"}]`
-              : sanitize(b.text),
+          text: sanitize(b.text),
           sourceIndex: index,
         }));
 
     case "assistant": {
       const result: NormalizedBlock[] = [];
-      for (const b of blocks) {
-        if (b.type === "text" && b.text) {
+      for (const b of msg.content) {
+        if (b.type === "text") {
           result.push({
-            kind: "assistant",
+            kind: "assistant" as const,
             text: sanitize(b.text),
             sourceIndex: index,
           });
-        } else if (b.type === "toolCall" && b.name) {
+        } else if (b.type === "toolCall") {
           result.push({
-            kind: "toolCall",
+            kind: "toolCall" as const,
             name: b.name,
-            args: b.arguments ?? b.input ?? null,
+            args: b.input,
             sourceIndex: index,
           });
         }
+        // thinking stays in the full .txt but is dropped by the brief
       }
       return result;
     }
 
-    case "bash_execution": {
-      const command = sanitize(msg.command ?? "");
-      const output = sanitize(msg.output ?? "");
+    case "bash_execution":
       return [
         {
           kind: "bash" as const,
-          command,
-          output,
+          command: sanitize(msg.command ?? ""),
+          output: sanitize(msg.output ?? ""),
           exitCode: msg.exitCode,
           sourceIndex: index,
         },
       ];
-    }
 
     case "tool_result": {
       const name = msg.toolName ?? "<unknown>";
-      const text = blocks
-        .filter(
-          (b): b is { type: "text"; text: string } =>
-            b.type === "text" && !!b.text,
-        )
+      const text = msg.content
+        .filter((b): b is { type: "text"; text: string } => b.type === "text")
         .map((b) => b.text)
         .join("\n");
       if (!text) {
@@ -138,8 +99,4 @@ function normalizeOne(msg: RawMessage, index: number): NormalizedBlock[] {
     default:
       return [];
   }
-}
-
-export function normalize(messages: unknown[]): NormalizedBlock[] {
-  return (messages as RawMessage[]).flatMap((msg, i) => normalizeOne(msg, i));
 }

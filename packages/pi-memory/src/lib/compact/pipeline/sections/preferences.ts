@@ -1,4 +1,10 @@
 import type { NormalizedBlock } from "../types";
+import {
+  byteLength,
+  byteSlice,
+  charBoundaryAtOrBefore,
+  lastSpaceByteOffset,
+} from "../utf8";
 
 const PREF_PATTERNS = [
   /(?:^|\b)prefer(?:s|red|ring)?\s+\w/i,
@@ -8,28 +14,29 @@ const PREF_PATTERNS = [
   /\bplease (?:use|avoid|keep|make|don'?t|do not|format|write)\b/i,
   /\b(?:style|format|language|naming)\s*[:=]\s*\S/i,
 ];
-const QUESTION_RE = /\?\s*$/;
 const MIN_LENGTH = 5;
 const MAX_LENGTH = 200;
 const MAX_PER_BLOCK = 1;
 const MAX_TOTAL = 10;
 
 function clip(text: string, max: number): string {
-  if (text.length <= max) {
+  if (byteLength(text) <= max) {
     return text;
   }
-  const haystack = text.slice(0, max);
-  const lastSpace = haystack.lastIndexOf(" ");
-  const end = lastSpace > Math.floor(max * 0.6) ? lastSpace : max;
-  return text.slice(0, end);
+  const limit = charBoundaryAtOrBefore(text, max);
+  const space = lastSpaceByteOffset(text, limit);
+  const end =
+    space !== undefined && space > Math.floor((max * 6) / 10) ? space : limit;
+  return byteSlice(text, end);
 }
 
 function isPreferenceLine(line: string): boolean {
   const trimmed = line.trim();
-  if (trimmed.length < MIN_LENGTH || trimmed.length > MAX_LENGTH) {
+  const length = byteLength(trimmed);
+  if (length < MIN_LENGTH || length > MAX_LENGTH) {
     return false;
   }
-  if (QUESTION_RE.test(trimmed)) {
+  if (trimmed.endsWith("?") || trimmed.includes("?...")) {
     return false;
   }
   return PREF_PATTERNS.some((re) => re.test(trimmed));
@@ -60,13 +67,13 @@ export function extractPreferences(blocks: NormalizedBlock[]): string[] {
         continue;
       }
 
-      const key = line.toLowerCase().trim();
+      const clipped = clip(line, MAX_LENGTH);
+      const key = clipped.toLowerCase();
       if (seen.has(key)) {
         continue;
       }
 
-      const clipped = clip(line, MAX_LENGTH);
-      seen.add(clipped.toLowerCase().trim());
+      seen.add(key);
       prefs.push(clipped);
       count++;
     }
