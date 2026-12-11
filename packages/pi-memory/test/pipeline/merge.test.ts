@@ -146,10 +146,9 @@ describe("pipeline/merge.rs", () => {
       const createdLine = result
         .split("\n")
         .find((l) => l.includes("Created:"));
-      if (createdLine) {
-        expect(createdLine).not.toContain("a.ts");
-        expect(createdLine).toContain("b.ts");
-      }
+      expect(createdLine).toBeDefined();
+      expect(createdLine).not.toContain("a.ts");
+      expect(createdLine).toContain("b.ts");
     });
 
     it("merge_files_handles_overflow", () => {
@@ -217,6 +216,29 @@ describe("pipeline/merge.rs", () => {
 
     it("merge_previous_both_empty", () => {
       expect(mergePrevious("", "")).toBe("");
+    });
+  });
+
+  describe("wrapped continuation lines", () => {
+    it("rejoins indented continuation with its bullet", () => {
+      const prev =
+        "[Session Goal]\n- this is a very long goal that was wrapped by\n  the TUI line wrapper into a continuation";
+      const fresh = "[Session Goal]\n- new goal";
+      const result = mergeHeaderSection("Session Goal", prev, fresh);
+      expect(result).toContain(
+        "this is a very long goal that was wrapped by the TUI line wrapper into a continuation",
+      );
+      expect(result).toContain("new goal");
+    });
+
+    it("does not rejoin non-indented lines", () => {
+      const prev = "[Session Goal]\n- goal one\nstray line\n- goal two";
+      const fresh = "[Session Goal]\n- goal three";
+      const result = mergeHeaderSection("Session Goal", prev, fresh);
+      expect(result).toContain("goal one");
+      expect(result).toContain("goal two");
+      expect(result).toContain("goal three");
+      expect(result).not.toContain("stray");
     });
   });
 

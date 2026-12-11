@@ -49,12 +49,12 @@ function collapseSkillLines(lines: string[]): string[] {
   for (const line of lines) {
     const tagMatch = SKILL_TAG_RE.exec(line);
     if (tagMatch) {
-      inside = true;
       const name = tagMatch[1]!;
       if (!seen.has(name)) {
         seen.add(name);
         result.push(`[skill: ${name}]`);
       }
+      inside = !line.includes("</skill>");
       continue;
     }
     if (inside) {

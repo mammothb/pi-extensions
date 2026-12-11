@@ -144,6 +144,14 @@ describe("pipeline/sections/goals.rs", () => {
       expect(goals).toContain("[skill: foo]");
       expect(goals).toContain("regular goal here");
     });
+
+    it("skill_tag_same_line_close", () => {
+      const goals = extractGoals([
+        userBlock('<skill name="foo">content</skill>\ntext after skill', 0),
+      ]);
+      expect(goals).toContain("[skill: foo]");
+      expect(goals).toContain("text after skill");
+    });
   });
 
   describe("line rejection", () => {

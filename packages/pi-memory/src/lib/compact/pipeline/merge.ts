@@ -42,9 +42,21 @@ export function briefOf(text: string): string {
   return idx >= 0 ? text.slice(idx + SECTION_SEPARATOR.length).trim() : "";
 }
 
+function unwrapContinuations(lines: string[]): string[] {
+  const result: string[] = [];
+  for (const line of lines) {
+    if (line.startsWith("- ")) {
+      result.push(line);
+    } else if (result.length > 0 && /^\s+\S/.test(line)) {
+      result[result.length - 1] += ` ${line.trim()}`;
+    }
+  }
+  return result;
+}
+
 function parseSectionLines(text: string): string[] {
-  return text
-    .split(/\r?\n/)
+  const raw = text.split(/\r?\n/);
+  return unwrapContinuations(raw)
     .filter((l) => l.startsWith("- "))
     .filter((l) => !l.includes("<skill") && !l.includes("</skill"))
     .map((l) => l.replace(/^(?:- )+/, ""));
