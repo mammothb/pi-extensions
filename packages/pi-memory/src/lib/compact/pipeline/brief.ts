@@ -135,19 +135,19 @@ function truncateTokens(text: string, limit: number): string {
     return flat;
   }
 
-  const segments = flat.split(/\b/);
+  const segmenter = new Intl.Segmenter("en", { granularity: "word" });
   let count = 0;
   let lastEnd = 0;
 
-  for (const seg of segments) {
-    if (isWord(seg) && !STOP_WORDS.has(seg.toLowerCase())) {
+  for (const { segment } of segmenter.segment(flat)) {
+    if (isWord(segment) && !STOP_WORDS.has(segment.toLowerCase())) {
       count++;
       if (count > limit) {
         const truncated = flat.slice(0, lastEnd).trimEnd();
         return truncated ? `${truncated}...(truncated)` : "";
       }
     }
-    lastEnd += seg.length;
+    lastEnd += segment.length;
   }
   return flat;
 }
@@ -162,6 +162,17 @@ function stripSelfTalk(text: string): string {
     result = stripped;
   }
   return result;
+}
+
+function safeSlice(s: string, n: number): string {
+  if (n >= s.length) {
+    return s;
+  }
+  const code = s.charCodeAt(n - 1);
+  if (code >= 0xd800 && code <= 0xdbff) {
+    n--;
+  }
+  return s.slice(0, n);
 }
 
 function compressBash(raw: string): string {
@@ -179,7 +190,7 @@ function compressBash(raw: string): string {
     cmd = stripped;
   }
   if (cmd.length > BASH_CAP) {
-    return `${cmd.slice(0, BASH_CAP - 3)}...`;
+    return `${safeSlice(cmd, BASH_CAP - 3)}...`;
   }
   return cmd;
 }
@@ -214,7 +225,7 @@ function toolOneLiner(name: string, args: unknown): string {
 
   if (typeof obj.query === "string") {
     const q = obj.query as string;
-    const clipped = q.length > 60 ? `${q.slice(0, 57)}...` : q;
+    const clipped = q.length > 60 ? `${safeSlice(q, 57)}...` : q;
     return `* ${name} "${clipped}"`;
   }
 

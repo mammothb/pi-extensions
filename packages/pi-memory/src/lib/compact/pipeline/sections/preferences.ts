@@ -9,10 +9,20 @@ const PREF_PATTERNS = [
   /\b(?:style|format|language|naming)\s*[:=]\s*\S/i,
 ];
 const QUESTION_RE = /\?\s*$/;
-const MIN_LENGTH = 8;
-const MAX_LENGTH = 300;
+const MIN_LENGTH = 5;
+const MAX_LENGTH = 200;
 const MAX_PER_BLOCK = 1;
 const MAX_TOTAL = 10;
+
+function clip(text: string, max: number): string {
+  if (text.length <= max) {
+    return text;
+  }
+  const haystack = text.slice(0, max);
+  const lastSpace = haystack.lastIndexOf(" ");
+  const end = lastSpace > Math.floor(max * 0.6) ? lastSpace : max;
+  return text.slice(0, end);
+}
 
 function isPreferenceLine(line: string): boolean {
   const trimmed = line.trim();
@@ -55,8 +65,9 @@ export function extractPreferences(blocks: NormalizedBlock[]): string[] {
         continue;
       }
 
-      seen.add(key);
-      prefs.push(line);
+      const clipped = clip(line, MAX_LENGTH);
+      seen.add(clipped.toLowerCase().trim());
+      prefs.push(clipped);
       count++;
     }
   }

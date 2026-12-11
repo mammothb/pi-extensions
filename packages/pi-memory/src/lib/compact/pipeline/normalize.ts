@@ -22,6 +22,7 @@ interface RawContentBlock {
   input?: unknown;
   thinking?: string;
   redacted?: boolean;
+  mimeType?: string;
 }
 
 interface RawMessage {
@@ -65,12 +66,15 @@ function normalizeOne(msg: RawMessage, index: number): NormalizedBlock[] {
     case "user":
       return blocks
         .filter(
-          (b): b is { type: "text"; text: string } =>
-            b.type === "text" && !!b.text,
+          (b): b is { type: string; text: string } =>
+            (b.type === "text" && !!b.text) || b.type === "image",
         )
         .map((b) => ({
           kind: "user" as const,
-          text: sanitize(b.text),
+          text:
+            b.type === "image"
+              ? `[image: ${(b as RawContentBlock).mimeType || "image/png"}]`
+              : sanitize(b.text),
           sourceIndex: index,
         }));
 
