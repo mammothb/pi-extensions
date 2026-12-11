@@ -52,6 +52,7 @@ function collapseSkillLines(lines: string[]): string[] {
       if (SKILL_CLOSE_RE.test(line)) {
         inside = false;
       }
+      continue;
     }
     result.push(line);
   }

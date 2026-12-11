@@ -102,7 +102,7 @@ const STOP_WORDS = new Set([
   "also",
 ]);
 
-const CD_PREFIX_RE = /"^cd\s+\S+\s*&&\s*/;
+const CD_PREFIX_RE = /^cd\s+\S+\s*&&\s*/;
 const LETTER_RE = /[\p{L}\p{N}]/u;
 const PIPE_TAIL_RE =
   /\s*\|\s*(?:head|tail|sort|wc|column|tr|cut|awk|uniq|python3|node|bun)(?:\s[^|]*)?$/;
@@ -190,7 +190,7 @@ function toolOneLiner(name: string, args: unknown): string {
 
   for (const [tool, field] of TOOL_SUMMARY_FIELDS) {
     if (name === tool && typeof obj[field] === "string") {
-      return `*${name} "${obj[field]}"`;
+      return `* ${name} "${obj[field]}"`;
     }
   }
 
@@ -297,7 +297,7 @@ function buildItem(
 }
 
 function stripRefSuffix(line: string): [string, string] {
-  const idx = line.lastIndexOf("  (#");
+  const idx = line.lastIndexOf(" (#");
   if (idx >= 0 && line.endsWith(")")) {
     return [line.slice(0, idx), line.slice(idx + 3, -1)];
   }
