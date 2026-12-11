@@ -4,7 +4,6 @@ import type {
   ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { convertToLlm } from "@earendil-works/pi-coding-agent";
-import { MmBinaryNotFoundError } from "./lib/compact/binary";
 import {
   buildOwnCut,
   collectLiveMessages,
@@ -402,48 +401,13 @@ function registerHookWithState(
 
     const config = settings;
 
-    let summary: string;
-    let rawSummary: string;
-    try {
-      const provider = options.provider ?? createSummaryProvider();
-      const response = compileWithProvider(provider, {
-        messages,
-        previousSummary: preparation.previousSummary,
-      });
-      rawSummary = response.summary;
-      summary = formatSummary(response);
-    } catch (err) {
-      if (err instanceof MmBinaryNotFoundError) {
-        // No summary provider available (mm binary missing). Degrade: notify
-        // once, then let pi core compact.
-        //
-        // This differs from handleFailedCut's fallback, which is limited to
-        // overflow/retry: "too few live messages" is content-dependent (there
-        // may be nothing worth compacting), while a missing binary is a
-        // permanent environment problem. Cancelling every automatic
-        // compaction would leave the session unable to compact at all, so any
-        // automatic compaction (threshold or overflow) falls back to pi core.
-        //
-        // An explicit /mm-compact is still cancelled with the explanation:
-        // silently compacting differently than the user asked for would
-        // misrepresent what happened.
-        state.lastFailure = err.message;
-        state.pendingFollowUpPrompt = null;
-        if (isMmCompact) {
-          // Explicit /mm-compact: cancel and let the command handler report
-          // the failure (it owns the user-facing message for that path).
-          return { cancel: true };
-        }
-        // Automatic compaction: notify and fall back to pi core.
-        try {
-          ctx?.ui?.notify?.(err.message, "warning");
-        } catch {
-          // best-effort notification
-        }
-        return undefined;
-      }
-      throw err;
-    }
+    const provider = options.provider ?? createSummaryProvider();
+    const response = compileWithProvider(provider, {
+      messages,
+      previousSummary: preparation.previousSummary,
+    });
+    const rawSummary = response.summary;
+    const summary = formatSummary(response);
 
     // The handoff: the structured summary plus the open scratchpad items,
     // written into today's daily log. It must never break the compaction.

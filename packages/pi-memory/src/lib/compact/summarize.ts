@@ -1,5 +1,4 @@
 import type { Message } from "@earendil-works/pi-ai";
-import { MmBinaryNotFoundError } from "./binary";
 import { SECTION_SEPARATOR, type SummaryResponse } from "./summary-contract";
 import {
   createSummaryProvider,
@@ -81,8 +80,6 @@ const stripRecallNote = (text: string): string => {
  * All heavy computation (normalize, filter noise, section extraction, brief
  * compilation, merge with previous summary) is handled by the provider. The
  * shim only wraps the call and appends the RECALL_NOTE.
- *
- * @throws {MmBinaryNotFoundError} when no provider is available.
  */
 export const compile = (input: CompileInput): string =>
   formatSummary(compileWithProvider(createSummaryProvider(), input));
@@ -111,5 +108,3 @@ export const formatSummary = (response: SummaryResponse): string => {
   }
   return wrapLongLines(merged + SECTION_SEPARATOR + RECALL_NOTE);
 };
-
-export { MmBinaryNotFoundError };
