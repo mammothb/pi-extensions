@@ -7,6 +7,10 @@
     "pi-theme"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mammothb/pi-extensions.git"
+  },
   "files": [
     "themes"
   ],

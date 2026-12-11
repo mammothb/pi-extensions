@@ -1,6 +1,9 @@
 name: Reusable Release (npm)
 on:
   workflow_call:
+permissions:
+  contents: read
+  id-token: write # required for npm trusted publishing (OIDC)
 jobs:
   publish:
     name: Publish npm packages
@@ -20,8 +23,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Publish to npm
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          pnpm config set "//registry.npmjs.org/:_authToken" "$NPM_TOKEN"
+          # changesets detects pnpm and shells out to `pnpm publish`; pnpm >= 11 supports OIDC
+          node --version
+          pnpm --version
           npx changeset publish

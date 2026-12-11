@@ -36,6 +36,9 @@ jobs:
     if: ${{ contains(needs.changes.outputs.packages, 'npm') }}
     uses: ./.github/workflows/reusable-release-npm.yml
     secrets: inherit
+    permissions:
+      contents: read
+      id-token: write # required for npm trusted publishing (OIDC)
   publish-cargo:
     name: Publish cargo crates
     needs: changes
