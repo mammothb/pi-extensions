@@ -46,8 +46,8 @@ catalogs:
       specifier: 12.0.0
       version: 12.0.0
     mammoth:
-      specifier: 1.12.0
-      version: 1.12.0
+      specifier: 1.12.3
+      version: 1.12.3
     turndown:
       specifier: 7.2.4
       version: 7.2.4
@@ -212,7 +212,7 @@ importers:
         version: link:../pi-shared
       mammoth:
         specifier: 'catalog:'
-        version: 1.12.0
+        version: 1.12.3
       turndown:
         specifier: 'catalog:'
         version: 7.2.4
@@ -787,6 +787,7 @@ packages:
   '@opentelemetry/sdk-trace-base@2.10.0':
     resolution: {integrity: sha512-GuYQQT7QD2EeO8lcZLRQzcbOyhqAzL+6WWTKTU9mSUBYBazkEDl+VrQcXQhbB08OWM9anD1aHleVadzulpOaUQ==}
     engines: {node: ^18.19.0 || >=20.6.0}
+    deprecated: Use @opentelemetry/sdk-trace package
     peerDependencies:
       '@opentelemetry/api': '>=1.3.0 <1.10.0'
 
@@ -1475,8 +1476,8 @@ packages:
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
-  mammoth@1.12.0:
-    resolution: {integrity: sha512-cwnK1RIcRdDMi2HRx2EXGYlxqIEh0Oo3bLhorgnsVJi2UkbX1+jKxuBNR9PC5+JaX7EkmJxFPmo6mjLpqShI2w==}
+  mammoth@1.12.3:
+    resolution: {integrity: sha512-kkv2MrSFk3f/w3uLsz4FG/91LdWp2j+qmp7AjG2v7w2xgX5YDxiaFlaWourXrXtyUR6335+9guyIlPBnhHLvKw==}
     engines: {node: '>=12.0.0'}
     hasBin: true
 
@@ -3235,7 +3236,7 @@ snapshots:
       '@babel/types': 7.29.7
       source-map-js: 1.3.0
 
-  mammoth@1.12.0:
+  mammoth@1.12.3:
     dependencies:
       '@xmldom/xmldom': 0.8.15
       argparse: 1.0.10
